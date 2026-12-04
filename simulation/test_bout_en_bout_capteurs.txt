@@ -1,0 +1,3 @@
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":37,"ts":1795892694,"mode":"S4","t":28.5,"h":64.5,"gaz":3628,"flame":0,"dt":0,"valid":1,"y_edge":1,"a_seuil":1,"mv":1}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":38,"ts":1795892695,"mode":"S4","t":28.5,"h":64.5,"gaz":3628,"flame":0,"dt":0,"valid":1,"y_edge":1,"a_seuil":1,"mv":1}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":39,"ts":1795892696,"mode":"S4","t":28.5,"h":64.5,"gaz":3628,"flame":0,"dt":0,"valid":1,"y_edge":1,"a_seuil":1,"mv":1}
