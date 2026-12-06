@@ -124,3 +124,19 @@ Le détecteur à seuil donne l'alarme sur 36,3 % des lignes de cuisson (485 sur 
 | bruit sur t, sigma 0,5 | 0,962 ± 0,021 | 0,010 ± 0,003 | 0,045 ± 0,042 |
 
 Sans `dt`, la F1 baisse de 0,023 et les incendies manqués doublent. Le bruit sur `t` jusqu'à 0,5 °C change peu la F1 mais double les fausses alarmes. Limites : bruit seulement sur `t` (pas sur `h` ni `gaz`), valeurs de sigma choisies par hypothèse (fiche technique du DHT22 non vérifiée), jeu synthétique.
+
+## Contrôle externe (indicatif)
+
+Script : `python -m ia.external_check <fichier.csv>` (écrit `docs/resultats/external_check.csv`).
+
+Source : « Indoor Fire Dataset with Distributed Multi-Sensor Nodes (Industrial Hall) », Mendeley Data, DOI 10.17632/yghykzm4km.1, fichier `test.csv` (305 304 lignes, 9 capteurs, un point toutes les 10 s). Licence : non vérifiée à la date de ce contrôle (6 décembre 2026).
+
+AUC [I] de chaque variable seule, feu contre fond (253 327 lignes) et feu contre nuisance (13 829 lignes) :
+
+| Variable | Feu / Fond | Feu / Nuisance |
+|---|---|---|
+| Température | 0,668 | 0,698 |
+| Humidité | 0,302 | 0,653 |
+| Pente de température | 0,496 | 0,500 |
+
+Ce contrôle ne valide pas le modèle. Le jeu n'a ni capteur de gaz équivalent ni flamme, son pas est de 10 s (le modèle est conçu pour 1 Hz) et ses nuisances (éthanol, déodorant, laque) ne sont pas notre cuisson ni notre vapeur. Il montre seulement que la température et l'humidité varient avec le feu sur des mesures réelles. La pente à 10 s ne sépare pas les classes (AUC proche de 0,5) : ce résultat ne soutient pas la variable `dt` sur ce jeu et ne la contredit pas non plus, car le pas diffère. Le jeu synthétique reste notre seule base d'entraînement et de test.
