@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "author": "Rabah Abdallah",
+  "author": "SmartFire-30",
   "editor": "wokwi",
   "parts": [
     { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 124.8, "left": -23.96, "attrs": {} },
@@ -9,7 +9,7 @@
       "id": "dht1",
       "top": -66.9,
       "left": -101.4,
-      "attrs": { "temperature": "43.3", "humidity": "70.5" }
+      "attrs": { "temperature": "24.9", "humidity": "40" }
     },
     {
       "type": "wokwi-led",
@@ -32,7 +32,20 @@
       "left": 176.6,
       "attrs": { "color": "limegreen" }
     },
-    { "type": "wokwi-gas-sensor", "id": "gas1", "top": 223.5, "left": -329, "attrs": {} },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz1",
+      "top": -74.4,
+      "left": -17.4,
+      "attrs": { "volume": "0.1" }
+    },
+    {
+      "type": "wokwi-gas-sensor",
+      "id": "gas1",
+      "top": 223.5,
+      "left": -329,
+      "attrs": {}
+    },
     {
       "type": "wokwi-resistor",
       "id": "r1",
@@ -60,9 +73,9 @@
     {
       "type": "wokwi-photoresistor-sensor",
       "id": "ldr1",
-      "top": -169.6,
-      "left": -431.2,
-      "attrs": {}
+      "top": -198.4,
+      "left": -517.6,
+      "attrs": { "lux": "10" }
     }
   ],
   "connections": [
@@ -71,12 +84,13 @@
     [ "dht1:VCC", "esp:3V3", "red", [ "v9.6", "h220.65" ] ],
     [ "dht1:SDA", "esp:15", "green", [ "v0" ] ],
     [ "esp:GND.1", "dht1:GND", "black", [ "h0" ] ],
-    [ "gas1:AOUT", "esp:34", "green", [ "v-134.4", "h249.45" ] ],
+    [ "gas1:AOUT", "esp:34", "green", [ "v-38.4", "h172.65" ] ],
     [ "gas1:GND", "esp:GND.1", "black", [ "v-0.8", "h249.45" ] ],
-    [ "gas1:VCC", "esp:5V", "red", [ "h0" ] ],
-    [ "r1:2", "esp:33", "green", [ "v66", "h-268.8", "v163.2" ] ],
+    [ "r1:2", "esp:33", "green", [ "v153.6", "h-78" ] ],
     [ "r2:2", "esp:32", "gold", [ "v0" ] ],
     [ "r3:2", "esp:26", "red", [ "v0" ] ],
+    [ "bz1:1", "esp:GND.1", "black", [ "v0" ] ],
+    [ "bz1:2", "esp:25", "red", [ "v0" ] ],
     [ "led3:A", "r1:1", "green", [ "v0" ] ],
     [ "led2:A", "r2:1", "orange", [ "v0" ] ],
     [ "led1:A", "r3:1", "red", [ "h38.4", "v96" ] ],
@@ -85,7 +99,8 @@
     [ "led3:C", "esp:GND.2", "black", [ "v0" ] ],
     [ "ldr1:VCC", "esp:3V3", "red", [ "h0" ] ],
     [ "ldr1:GND", "esp:GND.1", "black", [ "h0" ] ],
-    [ "ldr1:DO", "esp:27", "green", [ "h0" ] ]
+    [ "ldr1:DO", "esp:27", "green", [ "h0" ] ],
+    [ "gas1:VCC", "esp:5V", "red", [ "v56.7", "h172.65" ] ]
   ],
   "dependencies": {}
 }
