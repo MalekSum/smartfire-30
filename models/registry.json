@@ -12,7 +12,10 @@
       "taille_ko": 50.8,
       "firmware_flash_ko": 1042.3,
       "firmware_ram_ko": 47.8,
-      "firmware_note": "Arduino IDE, ESP32 Dev Module, core 3.3.12, firmware complet (modele + code Edge + bibliotheques), mesure par Rabah"
+      "firmware_note": "Arduino IDE, ESP32 Dev Module, core 3.3.12, firmware complet (modele + code Edge + bibliotheques), mesure par Rabah",
+      "model_flash_o": 7192,
+      "model_ram_globale_o": 0,
+      "model_note": "difference de deux compilations Arduino IDE (avec et sans predict), pile non mesuree"
     }
   },
   "fog": {

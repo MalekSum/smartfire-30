@@ -1,0 +1,10 @@
+kind,y,n,edge_pred0,edge_pred1,edge_pred2,seuil_pred2
+couvant,0,155,143,5,7,0
+couvant,2,817,0,39,778,665
+cuisson,0,355,335,20,0,0
+cuisson,1,1336,26,1256,54,485
+incendie,0,570,538,19,13,0
+incendie,2,2572,8,17,2547,2196
+normal,0,4791,4784,7,0,0
+vapeur,0,395,388,7,0,0
+vapeur,1,1638,54,1584,0,0

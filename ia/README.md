@@ -90,3 +90,37 @@ Jeu synthétique facile à séparer ; seulement 6 épisodes `couvant` dans le te
 - Rejouer le ré-entraînement depuis zéro : `python -m ia.build_v1` (registre remis à la version 1) puis `python -m ia.retrain`.
 - Nettoyage du Jalon 2 : `python -m ia.nettoyage`.
 - Le notebook build_01_exploration.py lit data/dataset_v1.csv : lancer d'abord python -m ia.make_dataset.
+
+## Analyses complémentaires (remarques du Dr Djerbi)
+
+Script : `python -m ia.analyse_djerbi` (écrit `docs/resultats/confusion_par_type.csv` et `docs/resultats/sensibilite.csv`).
+
+### Taux de flamme
+Épisodes incendie, graine 42 [M] : 81,3 % sur les lignes étiquetées incendie, 84,2 % sur les 10 dernières secondes, 64,4 % sur toutes les lignes. Le générateur met `flame = 1` avec une probabilité de 0,85 à chaque seconde une fois la rampe au-dessus de 0,3 : le « environ 85 % » du contrat vaut donc pour le plateau, pas pour toutes les lignes étiquetées incendie.
+
+### Confusion par type d'épisode
+Jeu de test, graine 42, modèle Edge (8 arbres, profondeur 6) [M]. Détail complet : `confusion_par_type.csv`.
+
+| Type (classe vraie) | Lignes | Edge prédit 0 / 1 / 2 | Seuil gaz >= 2000 prédit 2 |
+|---|---|---|---|
+| normal (0) | 4 791 | 4 784 / 7 / 0 | 0 |
+| cuisson (1) | 1 336 | 26 / 1 256 / 54 | 485 |
+| vapeur (1) | 1 638 | 54 / 1 584 / 0 | 0 |
+| incendie (2) | 2 572 | 8 / 17 / 2 547 | 2 196 |
+| couvant (2) | 817 | 0 / 39 / 778 | 665 |
+
+Le détecteur à seuil donne l'alarme sur 36,3 % des lignes de cuisson (485 sur 1 336), l'Edge sur 4,0 % (54). Le seuil manque 14,6 % des lignes d'incendie et 18,6 % du feu couvant ; l'Edge en manque 1,0 % et 4,8 % (classées en perturbation). Le seuil ne se déclenche jamais sur la vapeur (gaz sous 2000 par construction du contrat).
+
+### Sensibilité
+5 graines, moyenne ± écart-type [M]. Entraînement sur données propres, test sur données dégradées.
+
+| Variante | F1 incendie | Fausses alarmes | Incendies manqués |
+|---|---|---|---|
+| référence | 0,971 ± 0,023 | 0,005 ± 0,003 | 0,043 ± 0,045 |
+| sans dt | 0,948 ± 0,029 | 0,002 ± 0,005 | 0,094 ± 0,053 |
+| autre graine de génération | 0,956 ± 0,005 | 0,007 ± 0,004 | 0,064 ± 0,019 |
+| bruit sur t, sigma 0,1 | 0,971 ± 0,023 | 0,005 ± 0,003 | 0,042 ± 0,045 |
+| bruit sur t, sigma 0,3 | 0,968 ± 0,023 | 0,006 ± 0,004 | 0,044 ± 0,045 |
+| bruit sur t, sigma 0,5 | 0,962 ± 0,021 | 0,010 ± 0,003 | 0,045 ± 0,042 |
+
+Sans `dt`, la F1 baisse de 0,023 et les incendies manqués doublent. Le bruit sur `t` jusqu'à 0,5 °C change peu la F1 mais double les fausses alarmes. Limites : bruit seulement sur `t` (pas sur `h` ni `gaz`), valeurs de sigma choisies par hypothèse (fiche technique du DHT22 non vérifiée), jeu synthétique.
