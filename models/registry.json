@@ -9,7 +9,10 @@
       "model_h": "edge/model.h",
       "f1_incendie": 0.9797,
       "taux_fausses_alarmes": 0.008,
-      "taille_ko": 50.8
+      "taille_ko": 50.8,
+      "firmware_flash_ko": 1042.3,
+      "firmware_ram_ko": 47.8,
+      "firmware_note": "Arduino IDE, ESP32 Dev Module, core 3.3.12, firmware complet (modele + code Edge + bibliotheques), mesure par Rabah"
     }
   },
   "fog": {
