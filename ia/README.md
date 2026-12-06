@@ -84,8 +84,9 @@ Jeu synthétique facile à séparer ; seulement 6 épisodes `couvant` dans le te
 ## Lecture des chiffres
 
 - F1 incendie du tableau : moyenne sur 5 graines [M]. `models/registry.json` donne le F1 du modèle déployé, graine 42 seule [M] : les deux valeurs diffèrent, ce n'est pas une erreur.
-- Taille de l'Edge : valeur de `qualite.csv` (modèles du balayage, graines 1 à 5) contre 50,8 Ko pour le modèle déployé (graine 42, non compressé) [M].
+- Taille de l'Edge : 56,0 Ko = moyenne de qualite.csv sur les graines 1 à 5 (de 51,2 à 61,7 Ko) [M] ; 50,8 Ko = modèle Edge déployé (graine 42), non compressé [M].
 - Fog et Cloud déployés : fichiers `.joblib` compressés (`compress=3`) ; `taille_ko` du registre est celle du fichier compressé.
 - Jeu de données : `data/dataset_v1_sample.csv` est un échantillon ; le jeu complet se régénère avec `python -m ia.make_dataset` (graine 42).
 - Rejouer le ré-entraînement depuis zéro : `python -m ia.build_v1` (registre remis à la version 1) puis `python -m ia.retrain`.
 - Nettoyage du Jalon 2 : `python -m ia.nettoyage`.
+- Le notebook build_01_exploration.py lit data/dataset_v1.csv : lancer d'abord python -m ia.make_dataset.
