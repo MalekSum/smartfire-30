@@ -20,7 +20,9 @@
       "retrained_on": "train + drifted labelled data (gaz +400)",
       "f1_incendie_old_test": 0.9606,
       "f1_incendie_drifted_unseen": 0.9675,
-      "taille_ko": 8528.8
+      "taille_ko": 2389.2,
+      "taille_ko_non_compresse": 8528.8,
+      "compress": 3
     }
   },
   "cloud": {
@@ -31,7 +33,9 @@
       "retrained_on": "train + drifted labelled data (gaz +400)",
       "f1_incendie_old_test": 0.9674,
       "f1_incendie_drifted_unseen": 0.9586,
-      "taille_ko": 3175.1
+      "taille_ko": 1399.8,
+      "taille_ko_non_compresse": 3175.1,
+      "compress": 3
     }
   }
 }

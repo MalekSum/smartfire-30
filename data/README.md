@@ -91,3 +91,6 @@ Découpage **par épisode** (`ia/split.py`, graine 42) :
 
 - Passage au réel : collecte de mesures de feux contrôlés et calibration des capteurs.
 
+## Fichiers
+
+- `dataset_v1_sample.csv` : échantillon de 50 épisodes (10 par type). Le jeu complet (82 829 lignes) se régénère avec `python -m ia.make_dataset` (graine 42).
