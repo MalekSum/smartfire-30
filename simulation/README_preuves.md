@@ -18,3 +18,34 @@ Les captures 01 à 05 (tests avec des mesures publiées à la main) sont dans la
 - Les compteurs visibles sur les captures viennent d'un Wokwi laissé longtemps avec des curseurs fixes : ce ne sont pas des résultats de mesure.
 - Pour que le statut de l'Edge reste « online », l'onglet Wokwi doit rester visible dans le navigateur (constat expérimental, cause exacte non établie).
 - Les latences du Fog vues dans les messages sont des valeurs isolées : elles ne sont pas des mesures (il faut au moins 100 répétitions).
+
+## Scénarios S1 à S4 (18 décembre 2026)
+Enregistrements faits avec le Wokwi edge30-wokwi et le broker public broker.emqx.io:1883, un fichier de décisions Fog et un fichier de mesures Edge par scénario.
+
+| Scénario | Décisions du Fog | Mesures de l'Edge | Ce que montrent les fichiers |
+|---|---|---|---|
+| S1 (tout-Cloud) | scenarios_S1.txt | scenarios_S1_capteurs.txt | src: cloud, y_edge = -1 |
+| S2 (Fog) | scenarios_S2.txt | scenarios_S2_capteurs.txt | src: fog, y_edge = -1 |
+| S3 (Edge) | scenarios_S3.txt | scenarios_S3_capteurs.txt | src: edge, y_fog = -1, y_edge = 1 |
+| S4 (hybride) | scenarios_S4.txt | scenarios_S4_capteurs.txt | src: fog, y_fog = 1, y_edge = 1 |
+
+Captures : 12_scenario_S2.png, 13_scenario_S3.png, 14_scenario_S1.png.
+
+## S1 : coupure et reprise du Cloud
+- scenarios_S1_cloud_coupe.txt : Cloud arrêté (docker compose stop cloud), le Fog publie y_fog = -1 au lieu de se taire.
+- scenarios_S1_cloud_coupe_wokwi.txt : extrait recopié à la main du moniteur série Wokwi, avec la ligne « no result for >3 s: unknown decision -1 ».
+- scenarios_S1_cloud_retour.txt : Cloud relancé, le Fog reprend avec src: cloud et y_fog différent de -1.
+- 15_s1_cloud_coupe.png : dashboard « Cloud : hors ligne ». La ligne « no result for >3 s » n'y est pas visible : elle n'est que dans le fichier texte, à garder comme preuve.
+- 16_s1_cloud_retour.png : reprise en S1, Cloud « en ligne ».
+- 17_s4_final.png : retour en scénario S4.
+
+## Limites de la simulation (causes non établies)
+- Les messages retained du broker public ne sont pas fiables (l'Edge est reparti seul en S1 puis en S4 à des moments différents).
+- La vitesse du Wokwi varie d'une session à l'autre.
+- Le Fog accuse des retards après un changement de mode.
+- Des « result ignored » apparaissent côté Edge.
+- La résolution DNS a échoué une fois dans le Wokwi.
+- La latence du Fog augmente nettement quand le Cloud est coupé. Ce sont des valeurs isolées, pas des mesures (il faut au moins 100 répétitions).
+- Le bloc Décision du dashboard garde la dernière décision connue quand le Cloud est coupé : ce n'est pas une décision active.
+- Le sélecteur de scénario du dashboard a été vu une fois désynchronisé du mode actif.
+- Toutes les preuves passent par un broker public partagé : le trafic y est visible de tous.
