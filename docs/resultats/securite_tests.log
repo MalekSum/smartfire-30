@@ -1,0 +1,25 @@
+=== Tests de sécurité MQTT - 2026-12-18T07:44:52+01:00 - hôte localhost ===
+[REUSSI] Test 1 - connexion anonyme
+      attendu : refus : not authorised
+      constaté : CONNACK (5)
+[REUSSI] Test 2 - mauvais mot de passe
+      attendu : refus
+      constaté : CONNACK (5)
+[REUSSI] Test 3 - publication interdite par l'ACL (edge30 -> fog/resultats)
+      attendu : message non délivré aux abonnés
+      constaté : message d'edge30 non reçu par admin30
+[REUSSI] Test 4 - lecture interdite (edge30 -> edge/capteurs)
+      attendu : abonnement refusé (SUBACK 128) ou aucun message délivré à edge30
+      constaté : abonnement accepté (0) mais le message marqueur n'est PAS délivré à edge30 : l'ACL bloque la lecture
+[REUSSI] Test 5 - publication autorisée (edge30 -> edge/capteurs, lue par fog30)
+      attendu : reçu par fog30
+      constaté : reçu : {"id":"sectest","seq":-1}
+[REUSSI] Test 6 - TLS sans la CA du projet
+      attendu : erreur de vérification du certificat
+      constaté : OpenSSL Error while trying to get the error[0]: error:0A000086:SSL routines::certificate verify failed
+[REUSSI] Test 7 - TLS avec la CA du projet
+      attendu : connexion réussie
+      constaté : CONNACK (0)
+--- 7 test(s) réussi(s) sur 7 ---
+Test 8 (Wireshark, port 1883 puis 8883) : à faire à la main. Joins aussi :
+    docker compose logs mosquitto > docs/resultats/mosquitto_logs.txt
