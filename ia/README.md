@@ -129,7 +129,7 @@ Sans `dt`, la F1 baisse de 0,023 et les incendies manqués doublent. Le bruit su
 
 Script : `python -m ia.external_check <fichier.csv>` (écrit `docs/resultats/external_check.csv`).
 
-Source : « Indoor Fire Dataset with Distributed Multi-Sensor Nodes (Industrial Hall) », Mendeley Data, DOI 10.17632/yghykzm4km.1, fichier `test.csv` (305 304 lignes, 9 capteurs, un point toutes les 10 s). Licence : non vérifiée à la date de ce contrôle (6 décembre 2026).
+Source : « Indoor Fire Dataset with Distributed Multi-Sensor Nodes (Industrial Hall) », Mendeley Data, DOI 10.17632/yghykzm4km.1, fichier `test.csv` (305 304 lignes, 9 capteurs, un point toutes les 10 s). Licence : CC BY 4.0 (page Mendeley lue le 18 décembre 2026). Citation : P. V, « Indoor Fire Dataset with Distributed Multi-Sensor Nodes (Industrial Hall) », Mendeley Data, V1, 16 septembre 2024, doi: 10.17632/yghykzm4km.1.
 
 AUC [I] de chaque variable seule, feu contre fond (253 327 lignes) et feu contre nuisance (13 829 lignes) :
 
