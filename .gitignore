@@ -17,3 +17,6 @@ tools/*.env
 .env.*
 !.env.example
 !.env.*.example
+# --- ajout Sid Ahmed (Node-RED : identifiants chiffres du flux) ---
+flows_cred.json
+

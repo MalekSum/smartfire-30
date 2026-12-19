@@ -1,0 +1,6 @@
+# Extrait du moniteur serie Wokwi, S1, Cloud coupe (copie manuelle)
+[FOG] remote decision applied: mode=S1 seq=243 y_fog=1
+[FOG] result ignored: missing/invalid seq, mode, y_fog or ts
+[FOG] result ignored: missing/invalid seq, mode, y_fog or ts
+[FOG] no result for >3 s: unknown decision -1 (seq=249)
+[FOG] result ignored: missing/invalid seq, mode, y_fog or ts
