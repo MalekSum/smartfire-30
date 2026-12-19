@@ -20,3 +20,15 @@ Linux/Mac: Run bash fog/mosquitto/make_passwd.sh
 
 
 Guide complet pas à pas : `docs/guide_khelfa.md`.
+
+
+## Changer de mode (broker)
+
+| Mode | .env | Commande |
+|---|---|---|
+| Wokwi / machine propre | `cp .env.wokwi.example .env` (ou `.env.example`) | `docker compose up -d` |
+| Sécurisé (mots de passe, ACL, TLS 8883) | `cp .env.secure.example .env` puis remplir les mots de passe | `docker compose -f docker-compose.yml -f docker-compose.secure.yml up -d` |
+
+Mode sécurisé : lancer d'abord `bash fog/mosquitto/make_passwd.sh` et `bash fog/mosquitto/gen_certs.sh` (passwd et certs ne sont pas dans Git).
+Le Fog se connecte en interne sur 1883 avec fog30 (MQTT_TLS=0) ; le TLS 8883 sert aux clients externes (émulateur, tests).
+Mode sécurisé = **mode de preuve, pas de démo** : Node-RED reste sur le broker public et n'affiche rien dans ce mode.
