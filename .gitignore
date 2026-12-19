@@ -14,6 +14,9 @@ fog/mosquitto/config/certs/
 *.csr
 logs/
 tools/*.env
-emulator.env.example
+.env.*
+!.env.example
+!.env.*.example
 # --- ajout Sid Ahmed (Node-RED : identifiants chiffres du flux) ---
 flows_cred.json
+
