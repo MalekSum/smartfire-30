@@ -1,0 +1,21 @@
+# ACL SmartFire-30 : principe du moindre privilege (brief Khelfa, etape C).
+# Chaque compte ne peut ecrire / lire que ce dont sa couche a besoin.
+
+# Noeud Edge (Wokwi ou emulateur Python)
+user edge30
+topic write m2i2a/equipe30/edge/capteurs
+topic write m2i2a/equipe30/edge/alerte
+topic write m2i2a/equipe30/edge/statut
+topic write m2i2a/equipe30/edge/metriques
+topic read  m2i2a/equipe30/edge/commande/#
+topic read  m2i2a/equipe30/fog/resultats
+
+# Service Fog
+user fog30
+topic read  m2i2a/equipe30/edge/#
+topic write m2i2a/equipe30/fog/#
+topic write m2i2a/equipe30/edge/commande/#
+
+# Administrateur : tests, mesures et commandes de scenario
+user admin30
+topic readwrite m2i2a/equipe30/#

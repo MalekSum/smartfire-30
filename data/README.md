@@ -38,7 +38,7 @@ Fréquence : 1 mesure par seconde. Les valeurs sont déjà dans l'espace filtré
 
 - Labels : `y` reste à 0 tant que la rampe est inférieure ou égale à 0,15, puis passe à 1 (cuisson, vapeur) ou 2 (incendie, couvant). Le début d'un épisode ressemble à du normal et est donc étiqueté normal.
 
-- `flame` vaut 1 environ 85 % du temps pour l'incendie avec flamme, 0 pour les autres types.
+- `flame` vaut 1 avec une probabilité de 0,85 à chaque seconde une fois la rampe au-dessus de 0,3 (incendie avec flamme), 0 pour les autres types. Taux mesuré [M] (graine 42, épisodes incendie) : 84,2 % sur les 10 dernières secondes, 81,3 % sur l'ensemble des lignes étiquetées incendie (les lignes de rampe entre 0,15 et 0,3 sont étiquetées incendie sans flamme).
 
 - `dt` est calculé **à l'intérieur de chaque épisode**, jamais entre deux épisodes.
 

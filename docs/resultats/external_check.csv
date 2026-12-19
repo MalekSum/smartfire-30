@@ -1,0 +1,7 @@
+paire,variable,n_fire,n_autre,auc,source,licence,date_consultation,fiabilite
+Fire vs Background,Temperature_Room,38148,253327,0.668,"Mendeley Data, Indoor Fire Dataset Industrial Hall, DOI 10.17632/yghykzm4km.1",non verifiee,2026-12-06 (date de l'execution),"[I] indicatif, pas de validation du modele"
+Fire vs Background,Humidity_Room,38148,253327,0.302,"Mendeley Data, Indoor Fire Dataset Industrial Hall, DOI 10.17632/yghykzm4km.1",non verifiee,2026-12-06 (date de l'execution),"[I] indicatif, pas de validation du modele"
+Fire vs Background,pente_t,38140,253301,0.496,"Mendeley Data, Indoor Fire Dataset Industrial Hall, DOI 10.17632/yghykzm4km.1",non verifiee,2026-12-06 (date de l'execution),"[I] indicatif, pas de validation du modele"
+Fire vs Nuisance,Temperature_Room,38148,13829,0.698,"Mendeley Data, Indoor Fire Dataset Industrial Hall, DOI 10.17632/yghykzm4km.1",non verifiee,2026-12-06 (date de l'execution),"[I] indicatif, pas de validation du modele"
+Fire vs Nuisance,Humidity_Room,38148,13829,0.653,"Mendeley Data, Indoor Fire Dataset Industrial Hall, DOI 10.17632/yghykzm4km.1",non verifiee,2026-12-06 (date de l'execution),"[I] indicatif, pas de validation du modele"
+Fire vs Nuisance,pente_t,38140,13827,0.5,"Mendeley Data, Indoor Fire Dataset Industrial Hall, DOI 10.17632/yghykzm4km.1",non verifiee,2026-12-06 (date de l'execution),"[I] indicatif, pas de validation du modele"
