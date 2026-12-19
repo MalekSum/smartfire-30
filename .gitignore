@@ -14,4 +14,6 @@ fog/mosquitto/config/certs/
 *.csr
 logs/
 tools/*.env
-emulator.env.example
+.env.*
+!.env.example
+!.env.*.example

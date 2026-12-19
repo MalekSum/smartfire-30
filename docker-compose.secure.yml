@@ -1,0 +1,3 @@
+services:
+  mosquitto:
+    command: mosquitto -c /mosquitto/config/mosquitto.secure.conf
