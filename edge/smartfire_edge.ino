@@ -5,6 +5,8 @@
 //   - Periodic acquisition (vTaskDelayUntil, 1000 ms), median(5), majority(3), dt, validity
 //   - contract JSON (13 fields), published on edge/capteurs (serial trace is optional)
 //   - edge/metriques JSON (id, seq, mode, lat_ms, inf_us), QoS 0 / non-retained
+//   - METRICS_EVERY=10 by default; set to 1 temporarily for measurement campaigns
+//   - S1/S2 Fog/Cloud application RTT metrics correlated by exact seq (inf_us=0)
 //   - 3 periodic FreeRTOS tasks (COM 10 ms, INFER 100 ms, ACQ 1000 ms), RM priorities
 //   - Queues + shared-state mutex + flame GPIO interrupt
 //   - ACQ jitter: first 100 intervals; C: steady-state only after MQTT stable for 5 s
@@ -80,6 +82,19 @@
 #define COM_TIMING_WINDOW   1000U  // 10 s at 10 ms; covers repeated communication cycles
 #define PRINT_MQTT_QUEUE_LOG 0     // keep per-message Serial output out of timing measurements
 
+// Metrics publication cadence:
+//   10 = normal operation / demo (one metrics sample every 10 sensor samples)
+//    1 = temporary measurement campaign (one metrics sample per eligible sample)
+// This changes only telemetry frequency, never inference or alarm frequency.
+#define METRICS_EVERY 10U  // normal/demo: 10; measurement campaign: temporarily change to 1U
+#if METRICS_EVERY < 1
+#error "METRICS_EVERY must be >= 1"
+#endif
+
+// Pending S1/S2 request timestamps, indexed by seq modulo this fixed-size table.
+// Exact seq + mode are checked before accepting an RTT measurement.
+#define RTT_PENDING_SIZE 128U
+
 const char*    DEVICE_ID = "edge30-wokwi";
 
 // ============================================================
@@ -103,9 +118,14 @@ struct Sample {
   int      valid, y_edge, a_seuil, mode;
   // Internal timing metadata (not part of edge/capteurs JSON).
   int64_t  acquisitionDoneUs;
-  float    latencyMs;
+};
+
+// A separate queue prevents metrics from being mistaken for sensor samples.
+struct MetricMessage {
+  uint32_t seq;
+  int mode;
+  float latencyMs;
   uint32_t inferenceUs;
-  bool     metricsValid;
 };
 
 // Fog decision copied from the MQTT callback into taskInfer (never infer inside callback).
@@ -115,6 +135,14 @@ struct RemoteDecision {
   int mode;
   int y_fog;
   bool confirme;
+  int64_t receivedUs;  // exact MQTT callback receipt time for S1/S2 RTT
+};
+
+struct PendingFogRequest {
+  uint32_t seq;
+  int mode;
+  int64_t queuedUs;
+  bool valid;
 };
 
 // Alarm event passed to taskCom for reliable QoS 1 publication.
@@ -150,8 +178,12 @@ QueueHandle_t qSample    = nullptr;   // taskAcq  -> taskInfer
 QueueHandle_t qOut       = nullptr;   // taskInfer -> taskCom (sensor samples)
 QueueHandle_t qRemote     = nullptr;   // MQTT callback -> taskInfer (Fog decisions)
 QueueHandle_t qAlert      = nullptr;   // taskInfer -> taskCom (QoS 1 alerts)
+QueueHandle_t qMetrics    = nullptr;   // taskInfer -> taskCom (QoS 0 performance metrics)
 TaskHandle_t hAcq = nullptr, hInfer = nullptr, hCom = nullptr;   // for stack diagnostics
 AlarmSharedState gAlarmState{};
+
+static PendingFogRequest pendingFogRequests[RTT_PENDING_SIZE] = {};
+static portMUX_TYPE pendingFogMux = portMUX_INITIALIZER_UNLOCKED;
 
 struct ExecutionStats {
   uint32_t count = 0;
@@ -469,9 +501,6 @@ void taskAcq(void*) {
     s.t = lastT; s.h = lastH; s.gaz = (int)lastG; s.flame = lastFlame; s.dt = lastDt;
     s.valid = (valid && initialized) ? 1 : 0;
     s.y_edge = -1; s.a_seuil = 0; s.mode = 0; // filled by taskInfer
-    s.metricsValid = false;
-    s.inferenceUs = 0;
-    s.latencyMs = 0.0f;
     // Contract metric start: acquisition and preprocessing are complete here.
     s.acquisitionDoneUs = esp_timer_get_time();
 
@@ -494,6 +523,50 @@ void taskAcq(void*) {
 
     vTaskDelayUntil(&lastWake, pdMS_TO_TICKS(ACQ_PERIOD_MS));
   }
+}
+
+// Save the Edge-side enqueue timestamp for an S1/S2 measurement request.
+// The metric is an application-level RTT: enqueue request -> MQTT callback receipt.
+void rememberPendingFogRequest(uint32_t seq, int mode, int64_t queuedUs) {
+  const uint32_t slot = seq % RTT_PENDING_SIZE;
+  portENTER_CRITICAL(&pendingFogMux);
+  pendingFogRequests[slot].seq = seq;
+  pendingFogRequests[slot].mode = mode;
+  pendingFogRequests[slot].queuedUs = queuedUs;
+  pendingFogRequests[slot].valid = true;
+  portEXIT_CRITICAL(&pendingFogMux);
+}
+
+void cancelPendingFogRequest(uint32_t seq) {
+  const uint32_t slot = seq % RTT_PENDING_SIZE;
+  portENTER_CRITICAL(&pendingFogMux);
+  if (pendingFogRequests[slot].valid && pendingFogRequests[slot].seq == seq) {
+    pendingFogRequests[slot].valid = false;
+  }
+  portEXIT_CRITICAL(&pendingFogMux);
+}
+
+bool takePendingFogRequest(uint32_t seq, int mode, int64_t& queuedUs) {
+  const uint32_t slot = seq % RTT_PENDING_SIZE;
+  bool found = false;
+  portENTER_CRITICAL(&pendingFogMux);
+  if (pendingFogRequests[slot].valid &&
+      pendingFogRequests[slot].seq == seq &&
+      pendingFogRequests[slot].mode == mode) {
+    queuedUs = pendingFogRequests[slot].queuedUs;
+    pendingFogRequests[slot].valid = false;
+    found = true;
+  }
+  portEXIT_CRITICAL(&pendingFogMux);
+  return found;
+}
+
+bool queueMetric(const MetricMessage& metric) {
+  if (qMetrics == nullptr) return false;
+  if (xQueueSend(qMetrics, &metric, 0) == pdTRUE) return true;
+  Serial.printf("[METRICS] qMetrics full: seq=%lu mode=S%d dropped\n",
+                (unsigned long)metric.seq, metric.mode);
+  return false;
 }
 
 // ============================================================
@@ -643,6 +716,24 @@ void taskInfer(void*) {
         continue;
       }
 
+      // In S1/S2, capture RTT from the Edge enqueue time to the MQTT callback receipt.
+      // inf_us is zero because the Edge does not run clf.predict() in these scenarios.
+      int64_t requestQueuedUs = 0;
+      if (takePendingFogRequest(remote.seq, remote.mode, requestQueuedUs)) {
+        const int64_t rttUs = remote.receivedUs - requestQueuedUs;
+        if (rttUs >= 0 && ((remote.seq % METRICS_EVERY) == 0U)) {
+          MetricMessage metric{};
+          metric.seq = remote.seq;
+          metric.mode = remote.mode;
+          metric.latencyMs = (float)(ceil((double)rttUs / 10.0) / 100.0);
+          metric.inferenceUs = 0;
+          queueMetric(metric);
+        }
+      } else {
+        Serial.printf("[METRICS] no matching pending Fog request for seq=%lu mode=S%d; RTT skipped\n",
+                      (unsigned long)remote.seq, remote.mode);
+      }
+
       // In S1/S2, Fog should answer each measurement; a sequence gap breaks consecutiveness.
       if (haveRemoteSeq && remote.seq != lastRemoteSeq + 1) {
         resetAlarmStreaks("missing Fog sequence");
@@ -691,18 +782,21 @@ void taskInfer(void*) {
     }
     // In S1/S2 leave the display unchanged until a valid remote decision arrives.
 
-    // lat_ms runs from end of acquisition/preprocessing to completion of the
-    // Edge decision (including queue wait and alarm-state update/output).
-    // Metrics are emitted only when this Edge node actually ran clf.predict()
-    // (valid local samples in S3/S4); remote Fog decisions have no Edge inf_us.
-    if (localInferenceDone && s.acquisitionDoneUs > 0) {
+    // Local Edge latency: end of acquisition/preprocessing -> end of Edge decision.
+    // inf_us measures clf.predict() only. Publish according to METRICS_EVERY:
+    // 10 = normal/demo cadence (one sample every 10 s at 1 Hz); 1 = measurement campaign.
+    if (localInferenceDone && s.acquisitionDoneUs > 0 &&
+        ((s.seq % METRICS_EVERY) == 0U)) {
       const int64_t decisionEndUs = esp_timer_get_time();
       const int64_t totalLatencyUs = decisionEndUs - s.acquisitionDoneUs;
       if (totalLatencyUs >= (int64_t)measuredInfUs) {
-        s.inferenceUs = measuredInfUs;
+        MetricMessage metric{};
+        metric.seq = s.seq;
+        metric.mode = mode;
         // Round latency UP to 0.01 ms so serialized lat_ms remains >= inf_us/1000.
-        s.latencyMs = (float)(ceil((double)totalLatencyUs / 10.0) / 100.0);
-        s.metricsValid = true;
+        metric.latencyMs = (float)(ceil((double)totalLatencyUs / 10.0) / 100.0);
+        metric.inferenceUs = measuredInfUs;
+        queueMetric(metric);
       }
     }
 
@@ -890,6 +984,7 @@ static void mqttEventHandler(void* handlerArgs,
         remote.mode = modeText[1] - '0';
         remote.y_fog = yFog;
         remote.confirme = doc["confirme"] | false;
+        remote.receivedUs = esp_timer_get_time();
         if (xQueueSend(qRemote, &remote, 0) != pdTRUE) {
           Serial.printf("[FOG] qRemote full: result seq=%lu dropped\n",
                         (unsigned long)remote.seq);
@@ -1071,9 +1166,14 @@ bool publishSample(const Sample& s) {
   }
 
   // Contract: periodic sensor measurements use QoS 0, not retained.
-  // Use enqueue() so taskCom does not perform a potentially blocking socket write.
+  // For S1/S2, remember the local enqueue time so the returning Fog/Cloud
+  // result can be correlated by (seq, mode) and measured as an application RTT.
+  const bool trackRemoteRtt = (s.mode == 1 || s.mode == 2);
+  const int64_t enqueueStartUs = esp_timer_get_time();
+  if (trackRemoteRtt) rememberPendingFogRequest(s.seq, s.mode, enqueueStartUs);
   const int msgId = esp_mqtt_client_enqueue(
       mqttClient, TOPIC_DATA, payload, (int)length, 0, 0, true);
+  if (trackRemoteRtt && msgId < 0) cancelPendingFogRequest(s.seq);
 
 #if PRINT_MQTT_QUEUE_LOG
   Serial.printf("[MQTT] edge/capteurs seq=%lu %s id=%d (%u bytes, QoS0)\n",
@@ -1086,22 +1186,20 @@ bool publishSample(const Sample& s) {
 // Publish Edge timing metrics required by common contract section 5.
 // QoS 0, retain=false. store=true lets ESP-MQTT enqueue QoS 0 off the caller
 // task; QoS 0 remains best-effort (there is no broker PUBACK).
-bool publishMetrics(const Sample& s) {
-  if (!s.metricsValid) return true;
-
+bool publishMetrics(const MetricMessage& metric) {
   JsonDocument doc;
-  char modeText[3] = {'S', (char)('0' + s.mode), '\0'};
+  char modeText[3] = {'S', (char)('0' + metric.mode), '\0'};
   doc["id"] = DEVICE_ID;
-  doc["seq"] = s.seq;
+  doc["seq"] = metric.seq;
   doc["mode"] = modeText;
-  doc["lat_ms"] = s.latencyMs;
-  doc["inf_us"] = s.inferenceUs;
+  doc["lat_ms"] = metric.latencyMs;
+  doc["inf_us"] = metric.inferenceUs;
 
   char payload[192];
   const size_t length = serializeJson(doc, payload, sizeof(payload));
   if (length == 0 || length >= sizeof(payload)) {
     Serial.printf("[MQTT] edge/metriques serialization failed seq=%lu\n",
-                  (unsigned long)s.seq);
+                  (unsigned long)metric.seq);
     return false;
   }
 
@@ -1109,13 +1207,13 @@ bool publishMetrics(const Sample& s) {
       mqttClient, TOPIC_METRICS, payload, (int)length, 0, 0, true);
   if (msgId < 0) {
     Serial.printf("[MQTT] edge/metriques enqueue FAILED seq=%lu\n",
-                  (unsigned long)s.seq);
+                  (unsigned long)metric.seq);
     return false;
   }
 #if PRINT_MQTT_QUEUE_LOG
   Serial.printf("[MQTT] edge/metriques QUEUED seq=%lu mode=S%d lat_ms=%.2f inf_us=%lu QoS0 retain=0\n",
-                (unsigned long)s.seq, s.mode, (double)s.latencyMs,
-                (unsigned long)s.inferenceUs);
+                (unsigned long)metric.seq, metric.mode, (double)metric.latencyMs,
+                (unsigned long)metric.inferenceUs);
 #endif
   return true;
 }
@@ -1229,9 +1327,20 @@ void taskCom(void*) {
           }
           break;
         }
-        // Metrics are a separate contract stream and are not gated by the
-        // edge/capteurs heartbeat policy. QoS 0 losses are allowed by contract.
-        (void)publishMetrics(sample);
+      }
+
+      // Metrics are independent of the sensor-publication policy. Drain their
+      // dedicated queue so S1/S2 RTT records and S3/S4 local records share one path.
+      for (int sentMetric = 0; sentMetric < 3 && mqttConnected; ++sentMetric) {
+        MetricMessage metric;
+        if (xQueueReceive(qMetrics, &metric, 0) != pdTRUE) break;
+        if (!publishMetrics(metric)) {
+          if (xQueueSendToFront(qMetrics, &metric, 0) != pdTRUE) {
+            Serial.printf("[MQTT] metrics retry queue full: seq=%lu dropped\n",
+                          (unsigned long)metric.seq);
+          }
+          break;
+        }
       }
     } else {
       wifiLogged = false;
@@ -1331,7 +1440,8 @@ void setup() {
   qOut     = xQueueCreate(120, sizeof(Sample));
   qRemote  = xQueueCreate(16,  sizeof(RemoteDecision));
   qAlert   = xQueueCreate(8,   sizeof(AlertMessage));
-  if (!mtx || !qSample || !qOut || !qRemote || !qAlert) {
+  qMetrics = xQueueCreate(64,  sizeof(MetricMessage));
+  if (!mtx || !qSample || !qOut || !qRemote || !qAlert || !qMetrics) {
     Serial.println("[FATAL] FreeRTOS object creation failed");
     while (true) delay(1000);
   }
@@ -1352,8 +1462,10 @@ void setup() {
   Serial.printf("[TIMING] periods: COM=%u ms INFER=%u ms ACQ=%u ms; observations=%u\n",
                 (unsigned)COM_PERIOD_MS, (unsigned)INFER_PERIOD_MS,
                 (unsigned)ACQ_PERIOD_MS, (unsigned)TIMING_WINDOW);
+  Serial.printf("[METRICS] METRICS_EVERY=%u (1 Hz acquisition; normal=10, measurement campaign=1)\n",
+                (unsigned)METRICS_EVERY);
   Serial.println("[SCHED] RM priorities on core 1: COM=3, INFER=2, ACQ=1");
-  Serial.println("SmartFire Edge FINAL v1: taskAcq / taskInfer / taskCom started");
+  Serial.println("SmartFire Edge FINAL metrics+RTT v2: taskAcq / taskInfer / taskCom started");
 }
 
 void loop() {
