@@ -49,3 +49,8 @@ Captures : 12_scenario_S2.png, 13_scenario_S3.png, 14_scenario_S1.png.
 - Le bloc Décision du dashboard garde la dernière décision connue quand le Cloud est coupé : ce n'est pas une décision active.
 - Le sélecteur de scénario du dashboard a été vu une fois désynchronisé du mode actif.
 - Toutes les preuves passent par un broker public partagé : le trafic y est visible de tous.
+
+## Livraison du modèle Fog par REST (19 décembre 2026)
+- preuve_fog_modele_rest.txt : après un redémarrage du Fog, le Cloud journalise GET /api/modele/version et GET /api/modele/latest?couche=fog (code 200) et le Fog affiche « Modèle Fog chargé, version 2 ».
+- Constat du même jour : le Cloud a répondu par une erreur 500 (registry.json introuvable dans /models) tant que son conteneur n'a pas été recréé. Le Fog a gardé son modèle en mémoire et a continué à décider. La cause du dossier vide n'est pas établie.
+- Observation non expliquée : le Fog a chargé le modèle deux fois en quelques secondes après son redémarrage.
