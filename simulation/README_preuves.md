@@ -54,3 +54,7 @@ Captures : 12_scenario_S2.png, 13_scenario_S3.png, 14_scenario_S1.png.
 - preuve_fog_modele_rest.txt : après un redémarrage du Fog, le Cloud journalise GET /api/modele/version et GET /api/modele/latest?couche=fog (code 200) et le Fog affiche « Modèle Fog chargé, version 2 ».
 - Constat du même jour : le Cloud a répondu par une erreur 500 (registry.json introuvable dans /models) tant que son conteneur n'a pas été recréé. Le Fog a gardé son modèle en mémoire et a continué à décider. La cause du dossier vide n'est pas établie.
 - Observation non expliquée : le Fog a chargé le modèle deux fois en quelques secondes après son redémarrage.
+
+## Arrêt du Fog : Last Will (19 décembre 2026)
+- test_fog_offline.txt : abonnement à fog/statut lancé avant l'arrêt du Fog (docker compose stop fog). On lit « offline » (Last Will) à l'arrêt, puis « online » au redémarrage.
+- Un premier essai, abonné après l'arrêt, a donné « Timed out » : le broker public n'a pas redonné de message retained (cause non établie).
