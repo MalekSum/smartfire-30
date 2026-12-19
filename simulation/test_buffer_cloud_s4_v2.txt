@@ -1,0 +1,6 @@
+# Test tampon Cloud en S4, version 2
+Cloud arrete : 10:50:39 UTC
+Mesures Edge vues sur le broker pendant la coupure : 25 messages, seq 465 -> 491
+Cloud relance : 10:51:10 UTC
+seq 465 -> 491 : presentes en base: 25 sur 27
+retard recu_at - ts (s): min 66 max 92

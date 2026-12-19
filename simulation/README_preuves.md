@@ -58,3 +58,9 @@ Captures : 12_scenario_S2.png, 13_scenario_S3.png, 14_scenario_S1.png.
 ## Arrêt du Fog : Last Will (19 décembre 2026)
 - test_fog_offline.txt : abonnement à fog/statut lancé avant l'arrêt du Fog (docker compose stop fog). On lit « offline » (Last Will) à l'arrêt, puis « online » au redémarrage.
 - Un premier essai, abonné après l'arrêt, a donné « Timed out » : le broker public n'a pas redonné de message retained (cause non établie).
+
+## Coupure du Cloud en S4 : tampon du Fog (19 décembre 2026)
+- test_buffer_cloud_s4_v2.txt : Cloud arrêté environ 30 s en S4. 25 mesures Edge (seq 465 à 491) vues sur le broker pendant la coupure, 25 présentes en base après le retour du Cloud. Le retard recu_at - ts va de 66 à 92 s, soit un écart de 26 s, de l'ordre de la durée de la coupure : les mesures ont été gardées par le Fog puis envoyées au retour du Cloud. Un seul essai (valeur isolée), à répéter.
+- Seul l'écart de retard compte : le retard absolu dépend d'un décalage entre l'horloge de l'Edge simulé et celle du PC (cause non établie) et ne sert pas de latence.
+- test_buffer_cloud_s4.txt, test_buffer_cloud_s4_base.txt, test_buffer_cloud_s4_detail.txt : premier essai, non concluant (retard constant, pas de saut visible). Conservé pour transparence.
+- Observation : 29 mesures manquantes sur 429 (seq 45 à 473) dans la base du 19 décembre, cause non établie (mesures Edge vers Fog en QoS 0).

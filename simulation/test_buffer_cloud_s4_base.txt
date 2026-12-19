@@ -1,0 +1,4 @@
+lignes: 400 | seq 45 -> 473
+plus long silence en base (s): 49 | seq avant / apres: 172 173
+lignes arrivees dans les 5 s apres ce silence: 47
+ruptures de seq: [(79, 98), (117, 119), (141, 143), (182, 185), (207, 209), (281, 283), (330, 332), (365, 367), (388, 390), (407, 409), (452, 454)]

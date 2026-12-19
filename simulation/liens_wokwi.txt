@@ -1,1 +1,1 @@
-https://wokwi.com/projects/480691653750433793
+Edge (ESP32, Wokwi), projet de la démonstration : https://wokwi.com/projects/482672501293512705
