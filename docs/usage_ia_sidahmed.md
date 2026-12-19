@@ -19,6 +19,22 @@
 - Fichiers concernés : .env local (non versionné), docs/outils_sidahmed.md
 - Ce que j'ai vérifié moi-même : connexion à broker.emqx.io en anonyme puis avec l'utilisateur fog30 (mot de passe vide) par mosquitto_pub/sub ; après la bascule, une mesure publiée sur m2i2a/equipe30/edge/capteurs a donné une décision sur fog/resultats (y_fog 2, confirme true) et le compteur total de /api/stats est passé de 4 à 5 ; versions Node-RED relevées dans les logs du conteneur
 
+## Mise à jour : tableau de bord Node-RED
+- Usage : conception des flux Node-RED du tableau de bord (fog/nodered/flows.json) à partir de mon export, avec explication des nœuds
+- Fichiers concernés : fog/nodered/flows.json, simulation/captures/
+- Ce que j'ai vérifié moi-même : flux chargé dans Node-RED, décisions normal, perturbation et incendie affichées, compteurs relevés avant et après chaque mesure (règle des fausses alarmes évitées vérifiée), Cloud coupé (affichage hors ligne et tirets), Fog coupé (offline par Last Will)
+- Dockerfile Node-RED : copie du flux dans l'image et version du dashboard figée (3.6.6) ; vérifié par un build, les logs de démarrage (dashboard 3.6.6, flux chargé depuis /data/flows.json) et un accès à /ui sur une image de test (port 1881).
+
 ## Mise à jour : README de cloud/ et fog/
 - Usage : rédaction de cloud/README.md et fog/README.md d'après mon code (main.py, service.py, flows.json) et le contrat
 - Ce que j'ai vérifié moi-même : variables, routes et comportements relus contre le code et contre les tests que j'ai faits
+
+## Mise à jour : test de bout en bout avec le Wokwi de Rabah
+- Usage : guidage pas à pas du test (démarrage de la pile, commandes mosquitto_sub et curl, lecture des sorties) et aide au diagnostic d'un incident (le Cloud ne retrouvait plus son dossier models après un redémarrage du PC)
+- Fichiers concernés : simulation/ (README_preuves.md, test_bout_en_bout_*.txt, log_fog_bout_en_bout.txt, captures/06 à 11)
+- Ce que j'ai vérifié moi-même : les mesures publiées par le Wokwi arrivent sur fog/resultats avec une décision du Fog (y_fog différent de -1, mv_fog 2, src fog) puis en base (lignes relues avec /api/export) ; captures du tableau de bord en normal, perturbation et incendie (avec l'alerte de edge30-wokwi) ; coupure du Cloud et arrêt de Wokwi (Edge offline) ; incident du dossier models corrigé par docker compose up -d --force-recreate cloud (symptôme : erreur 500 sur /api/modele/version, cause non établie) ; l'Edge passe offline quand l'onglet Wokwi est en arrière-plan (constaté, cause non établie)
+
+## Mise à jour : test sur clone neuf et merge de main
+- Usage : guidage pas à pas du test de reproductibilité (clone, .env neuf, docker compose up -d --build, vérifications) et de la résolution du conflit lors du merge de origin/main
+- Fichiers concernés : .gitignore (ligne flows_cred.json), docs/usage_ia_sidahmed.md (conflit résolu en gardant les deux sections)
+- Ce que j'ai vérifié moi-même : clone de la branche feat/sidahmed-dashboard (commit 25a6f54) dans un dossier séparé, .env neuf (clé API aléatoire, MQTT_HOST=mosquitto) et volumes neufs ; 4 services Up après docker compose up -d --build ; /api/health répond {"ok":true} ; /api/modele/version répond {"edge":1,"fog":2,"cloud":2} ; /ui répond 200 ; journaux : dashboard 3.6.6 démarré, flux chargé depuis /data/flows.json, « Modèle Fog chargé, version 2 » ; POST /api/infer sur un cas d'incendie répond y 2, mv 2 (modèle Cloud compressé chargé) ; clone supprimé ensuite ; après le conflit, aucun marqueur restant et les deux sections conservées ; aucun fichier d'identifiants suivi par git

@@ -1,0 +1,4 @@
+# Exemple SEULEMENT : le vrai fichier 'passwd' contient des hachages, il n'est jamais commite
+# (.gitignore). Il se cree avec fog/mosquitto/make_passwd.sh : voir le README / docs/guide_khelfa.md.
+# Comptes attendus (contrat v1.0, section 5) : edge30, fog30, admin30
+# Format d'une ligne creee par mosquitto_passwd : utilisateur:$7$...hachage...

@@ -1,3 +1,1 @@
-Downloaded from https://wokwi.com/projects/482672501293512705
-
-Simulate this project on https://wokwi.com
+Edge (ESP32, Wokwi), projet de la démonstration : https://wokwi.com/projects/482672501293512705
