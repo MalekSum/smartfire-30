@@ -1,211 +1,159 @@
 # Analyse d'ordonnançabilité du firmware Edge (SmartFire-30)
 
-**Auteur :** Chafai Rabah · **Exigence :** E2 · **Jalon 2**
-**Fichier du dépôt :** `docs/ordonnancabilite.md`
-**Firmware analysé :** `edge/smartfire_edge.ino` (modèle `model.h` v1)
-**Environnement :** ESP32 simulé sous Wokwi, Arduino-ESP32 3.3.12, mode S4
+**Auteur :** Chafai Rabah · **Exigence :** E2 · **Jalon 3** **Fichier du dépôt :** `docs/ordonnancabilite.md` **Firmware analysé :** `edge/smartfire_edge.ino` (`SmartFire Edge FINAL metrics+RTT v2`, modèle `model.h` v1, `METRICS_EVERY=10`)**Configuration de compilation :**
 
-> **Étiquettes.** **[I]** : valeur indicative relevée dans Wokwi (les temps du simulateur ne sont pas ceux d'un vrai ESP32). **[E]** : valeur calculée à partir de valeurs [I].
-> Les maxima de ce document sont des **maxima observés**, pas des WCET démontrés.
+* Arduino IDE : `2.3.10`
+* Carte : `ESP32 Dev Module`
+* Arduino-ESP32 Core : `3.3.12`
+* Partition Scheme : `Default 4MB with spiffs (1.2MB APP/1.5MB SPIFFS)` (max app `1 310 720 bytes`)
+* CPU Frequency : `240MHz (WiFi/BT)`
+* Flash Size / Mode / Freq : `4MB (32Mb)` / `QIO` / `80MHz`
+* Macros `PRINT_*` : `0` **Environnement d'exécution :** ESP32 simulé sous Wokwi, mode S4, broker `broker.emqx.io:1883`
 
----
+> **Étiquettes.** **\[I\]** : valeur indicative relevée dans Wokwi (les temps du simulateur ne sont pas ceux d'un vrai ESP32). **\[E\]** : valeur calculée à partir de valeurs \[I\]. Les maxima de ce document sont des **maxima observés (temps écoulé)**, pas des WCET démontrés. Les anciennes mesures du Jalon 2 ont été remplacées afin de ne pas mélanger deux versions différentes du firmware.
 
 ## 1. Modèle des tâches
 
-Les trois tâches applicatives sont créées avec `xTaskCreatePinnedToCore`, épinglées sur le **cœur 1** et périodiques (`vTaskDelayUntil`). Les priorités suivent Rate Monotonic (RM) : plus la période est courte, plus la priorité est haute.
+Les trois tâches applicatives sont créées avec `xTaskCreatePinnedToCore`, épinglées sur le **cœur 1** et périodiques (`vTaskDelayUntil`).
 
-| Tâche | Rôle | T | D retenue (*) | Priorité FreeRTOS |
-|---|---|---:|---:|---:|
-| `taskCom` (COM) | état Wi-Fi/MQTT, vidage des files de sortie, publication des mesures et des alertes | 10 ms | 10 ms | 3 (la plus haute) |
-| `taskInfer` (INFER) | inférence `model.h`, règle d'alarme, LED et buzzer | 100 ms | 100 ms | 2 |
+Les priorités appliquées dans cette version (`COM=3`, `INFER=2`, `ACQ=1`) correspondent à l'arbitrage Rate Monotonic retenu par l'équipe pour le Jalon 2. Elles diffèrent de la répartition indiquée dans le brief individuel initial (`ACQ=3`, `INFER=2`, `COM=1`). Cette divergence doit être référencée dans le changelog des décisions de l'équipe. Le firmware final utilise `ESP-MQTT` au lieu de `PubSubClient`, notamment pour la prise en charge native du QoS 1.
+
+| Tâche | Rôle | T | D retenue (\*) | Priorité FreeRTOS |
+| --- | --- | ---: | ---: | ---: |
+| `taskCom` (COM) | état Wi-Fi/MQTT, vidage des files de sortie (`qAlert`, `qOut`, `qMetrics`), publication | 10 ms | 10 ms | 3 (la plus haute) |
+| `taskInfer` (INFER) | inférence `model.h`, corrélation RTT S1/S2, règle d'alarme, LED et buzzer | 100 ms | 100 ms | 2 |
 | `taskAcq` (ACQ) | lecture des capteurs, médiane sur 5, vote sur 3, `dt`, validité | 1000 ms | 1000 ms | 1 (la plus basse) |
 
-(*) **D = T est une hypothèse d'analyse** : le code ne définit pas d'échéance explicite. À confirmer avec l'équipe ou l'enseignant.
+(\*) **D = T est une hypothèse d'analyse** : le code ne définit pas d'échéance explicite.
 
-**Nature des activations.**
+**Synchronisation.** Les files `qSample`, `qOut` (120), `qRemote` (16), `qAlert` (8) et `qMetrics` (64) sont utilisées sans attente bloquante (délai 0). Le mutex `mtx` (`xSemaphoreCreateMutex`, avec héritage de priorité) protège l'état d'alarme `gAlarmState` (`fireStreak`, `clearStreak`, `active`) et les paramètres `gMode`, `gSeuil`, `gNConfirm`. La table `pendingFogRequests[128]` (corrélation RTT S1/S2) est protégée par la section critique `pendingFogMux`. Une interruption sur GPIO 27 compte les fronts du capteur de flamme.
 
-- **ACQ** acquiert, filtre et envoie un échantillon dans `qSample` (envoi non bloquant), une fois par seconde.
-- **INFER** s'active toutes les 100 ms mais ne traite un échantillon que si `qSample` en contient un. En régime normal, il y a donc environ un traitement par seconde, pas dix.
-- **COM** s'active toutes les 10 ms ; à chaque passage il peut publier une alerte et jusqu'à trois échantillons.
+**Hors modèle.** Le Wi-Fi, lwIP, la tâche interne d'ESP-MQTT, `esp_timer` et les interruptions consomment aussi du temps processeur. Ils ne sont pas mesurés séparément ici (voir section 6).
 
-**Synchronisation.** Les files `qSample`, `qOut`, `qRemote` et `qAlert` sont utilisées sans attente (délai 0). Le mutex `mtx` (`xSemaphoreCreateMutex`, avec héritage de priorité) protège l'état d'alarme `gAlarmState` (`fireStreak`, `clearStreak`, `active`) et les paramètres `gMode`, `gSeuil`, `gNConfirm`. Une interruption sur GPIO27 compte les fronts du capteur de flamme.
+## 2. Conditions et résultats des 3 runs (Jalon 3) \[I\]
 
-**Hors modèle.** Le Wi-Fi, lwIP, la tâche interne d'ESP-MQTT, `esp_timer` et les interruptions consomment aussi du temps processeur. Ils ne sont pas mesurés séparément ici (voir limites, section 7).
+Trois répétitions indépendantes sous Wokwi, mode S4, Wi-Fi `Wokwi-GUEST` et broker MQTT `broker.emqx.io:1883` connectés. Macros de diagnostic à `0` (`PRINT_JSON`, `PRINT_ACQ_LOG`, `PRINT_COM_HEARTBEAT`, `PRINT_MQTT_QUEUE_LOG`). `METRICS_EVERY=10`.
 
----
+La collecte démarre quand la session MQTT est complète (abonnements et statut `online` acquittés) et stable depuis 5 s.
 
-## 2. Conditions et définition des mesures
+**Grandeur mesurée.** `esp_timer_get_time()` mesure le **temps écoulé** (`[TIMING][C][elapsed]`) d'une partie du corps de chaque tâche (non égal à un temps CPU pur : peut inclure préemptions, interruptions et affichages `[ALARM]`/`[FOG]` éventuels).
 
-Run Wokwi d'environ 3 minutes, mode S4, Wi-Fi `Wokwi-GUEST` et broker MQTT de développement connectés. Options de diagnostic : `PRINT_JSON`, `PRINT_ACQ_LOG`, `PRINT_COM_HEARTBEAT` et `PRINT_MQTT_QUEUE_LOG` à 0.
+**Activation d'INFER :** `taskInfer` est réveillée toutes les `100 ms`, mais ne traite un échantillon que lorsque `qSample` est disponible. Les activations sans échantillon ne sont pas incluses dans les 100 mesures de temps de traitement.
 
-La collecte démarre quand la session MQTT est complète (abonnements acquittés, statut `online` acquitté) et stable depuis 5 s.
+### 2.1 Durées d'exécution observées par run (`C_max_observed`) \[I\]
 
-**Grandeur mesurée.** Le firmware mesure avec `esp_timer_get_time()` le **temps écoulé** d'une partie du corps de chaque tâche. Ce n'est pas un temps CPU pur : il peut inclure des préemptions par les tâches plus prioritaires. Le périmètre diffère selon la tâche :
+| Indicateur | Fenêtre (n) | Run 1 | Run 2 | Run 3 | Pire cas observé |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| COM `mean` (µs) | 1000 | 72,20 | 39,47 | 40,45 | — |
+| COM `C_max` (µs) | 1000 | **4687** | 1396 | 1397 | **4687** |
+| INFER `mean` (µs) | 100 | 247,36 | 220,86 | 201,73 | — |
+| INFER `C_max` (µs) | 100 | **877** | 347 | 349 | **877** |
+| ACQ `mean` (µs) | 100 | 3292,95 | 3338,75 | 3263,56 | — |
+| ACQ `C_max` (µs) | 100 | 8339 | 8339 | **8340** | **8340** |
 
-- **ACQ** : du début de l'activation à la fin de l'acquisition, du prétraitement et de l'envoi dans `qSample`.
-- **INFER** : du début du traitement d'un échantillon disponible à la fin de la décision et de l'envoi dans `qOut`. Les activations sans échantillon ne sont pas comptées.
-- **COM** : un passage de la boucle, y compris les passages sans rien à faire.
+### 2.2 Gigue (jitter) de `taskAcq` (`n = 100`, `T_ACQ = 1000 ms = 1 000 000 µs`) \[I\]
 
-**Affichages inclus dans la mesure.** Les macros `PRINT_*` à 0 suppriment les affichages de diagnostic, mais les messages `[ALARM]` et `[FOG]` restent actifs. Dans INFER, ils sont affichés avant la fin de la mesure : le maximum d'INFER peut donc inclure le coût d'un affichage série lors d'un changement d'état de l'alarme.
+$$
+J_k = (t_k - t_{k-1}) - 1\,000\,000\ \mu s
+$$
 
-### 2.1 Résultats du run 1 [I]
+| Indicateur | Run 1 | Run 2 | Run 3 |
+| --- | ---: | ---: | ---: |
+| Moyenne (µs) | −0,16 | −0,16 | −0,17 |
+| Écart-type (µs) | 1,60 | 764,54 | 3,40 |
+| `max_abs` (µs) | 16 | **5379** | 17 |
 
-| Mesure | n | Moyenne | Maximum observé |
-|---|---:|---:|---:|
-| COM, temps écoulé d'un passage | 1000 passages | 45,33 µs | 1385 µs |
-| INFER, temps écoulé d'un échantillon traité | 100 échantillons | 360,55 µs | 940 µs |
-| ACQ, temps écoulé d'une acquisition | 100 acquisitions | 3226,61 µs | 8025 µs |
+Le Run 2 présente un écart maximal de gigue important (`5379 µs`, soit ≈ `5,38 ms`, ≈ `0,54 %` de la période `1000 ms`). Ce résultat n'a pas été reproduit avec une amplitude comparable au Run 3. Les trois résultats sont conservés intégralement.
 
-Les trois fenêtres ne durent pas le même temps : COM 1000 passages ≈ 10 s, INFER 100 échantillons ≈ 100 s, ACQ 100 acquisitions ≈ 100 s. La fenêtre COM peut se terminer avant la première publication d'une alerte : son maximum ne prouve donc pas que le chemin « alerte » a été exercé.
+### 2.3 Mutex `mtx` \[I\]
 
-### 2.2 Gigue d'ACQ [I]
+| Indicateur | Run 1 | Run 2 | Run 3 | Pire cas observé |
+| --- | ---: | ---: | ---: | ---: |
+| `hold_max_observed` (µs) | **12** | 11 | 11 | **12** |
+| `wait_max_success_observed` (µs) | 10 | 10 | 10 | **10** |
 
-Le code calcule $J_k = (t_k - t_{k-1}) - T_{ACQ}$ avec $T_{ACQ} = 1000$ ms, sur 100 intervalles.
+## 3. Estimation indicative de l'utilisation (RM) \[E\]
 
-| Mesure | Résultat |
-|---|---:|
-| Moyenne | −0,18 µs |
-| Écart-type échantillonnal | 2,21 µs |
-| Maximum de la valeur absolue | 18 µs |
+$U_i = C_i / T_i$, avec $C_i$ = pire `C_max_observed` sur les 3 runs :
 
-C'est une variation observée entre débuts d'exécution successifs, pas une borne garantie.
+| Tâche | Pire `C_max` (µs) \[I\] | T (µs) | $U_i$ \[E\] |
+| --- | ---: | ---: | ---: |
+| COM | 4687 | 10 000 | 0,4687 (46,87 %) |
+| INFER | 877 | 100 000 | 0,0088 (0,88 %) |
+| ACQ | 8340 | 1 000 000 | 0,0083 (0,83 %) |
+| **Total (pire cas)** |  |  | **0,4858 (48,58 %)** |
 
-### 2.3 Mutex [I]
-
-| Mesure | Résultat |
-|---|---:|
-| Durée maximale de détention de `mtx` | 12 µs |
-| Attente maximale observée (prises réussies) | 10 µs |
-
-### 2.4 Répétitions
-
-| Run | État |
-|---|---|
-| 1 | mesuré, valeurs ci-dessus ; le run a montré deux activations d'alarme (seq 92 et 164) |
-| 2 | à faire (ne pas recopier le run 1) |
-| 3 | à faire (ne pas recopier le run 1) |
-
-Après les runs 2 et 3, garder pour chaque tâche le **maximum observé** sur l'ensemble des runs et refaire les sections 3 et 4.
-
----
-
-## 3. Test d'utilisation (RM)
-
-$U_i = C_i / T_i$, avec $C_i$ = maximum observé (temps écoulé).
-
-| Tâche | C max (µs) | T (µs) | $U_i$ |
-|---|---:|---:|---:|
-| COM | 1385 | 10 000 | 0,1385 |
-| INFER | 940 | 100 000 | 0,0094 |
-| ACQ | 8025 | 1 000 000 | 0,008025 |
-| **Total** | | | **0,1559** [E] |
+Par run individuel : Run 1 = **48,58 %**, Run 2 = **15,14 %**, Run 3 = **15,15 %**.
 
 Borne de Liu et Layland pour $n = 3$ :
 
-$$U_{LL} = 3\,(2^{1/3} - 1) \approx 0{,}7798$$
+$$
+U_{LL}=3\left(2^{1/3}-1\right) \approx 0.7798 \quad (77.98\%)
+$$
 
-0,1559 < 0,7798 : le test est satisfait **pour les valeurs retenues**. Il suppose des tâches indépendantes, des C fiables et D = T ; ces conditions ne sont pas toutes établies ici (voir hypothèses ci-dessous).
+> **Interprétation prudente :** 0,4858 < 0,7798 constitue une **estimation indicative** de l'utilisation à partir des `C_max` observés sous Wokwi. Comme il s'agit de temps écoulés simulés et non de WCET garantis, cette comparaison **ne constitue pas une preuve formelle d'ordonnançabilité**.
 
----
+## 4. Temps de réponse estimé \[E\]
 
-## 4. Temps de réponse
+$$
+R_i = C_i + B_i + \sum_{j \in hp(i)} \left\lceil \frac{R_i}{T_j} \right\rceil C_j
+$$
 
-$$R_i = C_i + B_i + \sum_{j \in hp(i)} \left\lceil \frac{R_i}{T_j} \right\rceil C_j$$
+Itération à partir de $R_i^0 = C_i + B_i$ jusqu'à stabilité, avec le pire cas observé sur les 3 runs (`COM = 4687 µs`, `INFER = 877 µs`, `ACQ = 8340 µs`, `B = 12 µs` pour chaque tâche par prudence).
 
-On itère à partir de $R_i^0 = C_i + B_i$ jusqu'à stabilité.
+> **Précaution méthodologique :** Les valeurs $C$ utilisées sont des temps écoulés observés, et non des temps CPU purs. Elles peuvent déjà inclure certaines préemptions. L'ajout de l'interférence dans l'équation de temps de réponse peut donc compter certaines contributions une seconde fois. De plus, $B = 12$ µs correspond au maximum de détention du mutex observé, et non à une borne formelle du blocage applicable à chaque tâche. Les résultats $R_i$ sont donc des **estimations indicatives** sous les hypothèses retenues, et non une preuve formelle.
 
-**Hypothèses de calcul.**
+**COM** (aucune tâche plus prioritaire) :
 
-- **H1.** $C_i$ = maximum observé du temps écoulé (section 2.1). Comme ce temps inclut déjà des préemptions, le calcul compte une partie de l'interférence deux fois : $R$ est donc **pessimiste** sur ce point.
-- **H2.** $B_i = 12$ µs pour toutes les tâches (durée de détention maximale du mutex mesurée), appliquée par prudence à chacune.
-- **H3.** $D_i = T_i$ (à confirmer).
-- **H4.** Les tâches système (Wi-Fi, lwIP, ESP-MQTT, `esp_timer`) et les interruptions ne sont pas modélisées : ce point peut, lui, rendre $R$ **optimiste**. Les deux effets ne se compensent pas de façon démontrée.
-- **H5.** Pas de gigue de relâchement prise en compte pour les tâches plus prioritaires (la gigue d'ACQ mesurée est de 18 µs au maximum, négligeable devant les périodes).
+* $R_{COM} = 4687 + 12 = 4699$ µs
 
-Durées en µs.
+**INFER** (plus prioritaire : COM) :
 
-**COM** (aucune tâche plus prioritaire)
+* $R^0 = 877 + 12 = 889$ µs
+* $R^1 = 889 + \lceil 889/10000 \rceil \cdot 4687 = 889 + 4687 = 5576$ µs
+* $R^2 = 889 + \lceil 5576/10000 \rceil \cdot 4687 = 5576$ µs → stable
 
-$R_{COM} = 1385 + 12 = 1397$
+**ACQ** (plus prioritaires : COM, INFER) :
 
-**INFER** (plus prioritaire : COM)
+* $R^0 = 8340 + 12 = 8352$ µs
+* $R^1 = 8352 + \lceil 8352/10000 \rceil \cdot 4687 + \lceil 8352/100000 \rceil \cdot 877 = 8352 + 4687 + 877 = 13\,916$ µs
+* $R^2 = 8352 + \lceil 13916/10000 \rceil \cdot 4687 + \lceil 13916/100000 \rceil \cdot 877 = 8352 + 9374 + 877 = 18\,603$ µs
+* $R^3 = 8352 + \lceil 18603/10000 \rceil \cdot 4687 + \lceil 18603/100000 \rceil \cdot 877 = 18\,603$ µs → stable
 
-- $R^0 = 940 + 12 = 952$
-- $R^1 = 952 + \lceil 952/10000 \rceil \cdot 1385 = 952 + 1385 = 2337$
-- $R^2 = 952 + \lceil 2337/10000 \rceil \cdot 1385 = 2337$ → stable
+| Tâche | $R$ estimé (µs) \[E\] | D (µs) | $R \le D$ | Marge (µs) |
+| --- | ---: | ---: | :---: | ---: |
+| COM | 4699 | 10 000 | oui | 5301 |
+| INFER | 5576 | 100 000 | oui | 94 424 |
+| ACQ | 18 603 | 1 000 000 | oui | 981 397 |
 
-$R_{INFER} = 2337$
+> **Conclusion :** sous ces hypothèses (temps écoulé, `D = T`, tâches système non modélisées, simulation Wokwi), les trois tâches restent largement sous leur échéance sur le pire cas observé des 3 runs. Ce résultat est une **estimation indicative** et non une preuve formelle.
 
-**ACQ** (plus prioritaires : COM, INFER)
+## 5. Preuves fonctionnelles observées (Run 1)
 
-- $R^0 = 8025 + 12 = 8037$
-- $R^1 = 8037 + \lceil 8037/10000 \rceil \cdot 1385 + \lceil 8037/100000 \rceil \cdot 940 = 8037 + 1385 + 940 = 10\,362$
-- $R^2 = 8037 + \lceil 10362/10000 \rceil \cdot 1385 + \lceil 10362/100000 \rceil \cdot 940 = 8037 + 2770 + 940 = 11\,747$
-- $R^3 = 8037 + \lceil 11747/10000 \rceil \cdot 1385 + \lceil 11747/100000 \rceil \cdot 940 = 11\,747$ → stable
+Le journal du Run 1 montre : connexion Wi-Fi/MQTT, abonnements QoS 1 acquittés, PUBACK QoS 1 du statut `online`, activation de l'alarme locale (`seq=73`, `class 2 x 2`), PUBACK QoS 1 de `edge/alerte`, puis désactivation automatique après 10 fenêtres normales (`seq=87`).
 
-$R_{ACQ} = 11\,747$
+Journaux bruts à conserver dans `simulation/` (`jitter_j3_run1.txt`, `jitter_j3_run2.txt`, `jitter_j3_run3.txt`).
 
-### Verdict
+## 6. Limites
 
-| Tâche | R (µs) [E] | D (µs) | R ≤ D | Marge (µs) |
-|---|---:|---:|:---:|---:|
-| COM | 1397 | 10 000 | oui | 8603 |
-| INFER | 2337 | 100 000 | oui | 97 663 |
-| ACQ | 11 747 | 1 000 000 | oui | 988 253 |
+1. **Simulation Wokwi :** valeurs `[I]`, non transposables directement à un vrai ESP32.
+2. **Temps écoulé ≠ WCET :** inclut d'éventuelles préemptions (effet pessimiste) et ne garantit pas un pire cas absolu.
+3. **Tâches système non modélisées :** Wi-Fi, lwIP, tâche interne ESP-MQTT, `esp_timer` et interruptions (effet potentiellement optimiste).
+4. **Fenêtres différentes :** COM (≈ 10 s), INFER et ACQ (≈ 100 s).
+5. **Mode S4 uniquement** pour la campagne timing/jitter.
+6. **Affichages `[ALARM]` / `[FOG]`** pouvant être inclus dans le maximum d'INFER.
+7. **D = T** est une hypothèse d'analyse.
+8. **RTT S1/S2 non évalué ici :** la campagne de timing et de jitter a été réalisée uniquement en mode S4 ; la corrélation RTT S1/S2 n'est donc pas évaluée par ces mesures.
 
-**Conclusion :** sous les hypothèses H1 à H5 et pour le run mesuré, les trois tâches respectent leur échéance avec une marge importante. La plus faible en proportion est COM ($R$ ≈ 14 % de sa période). Ce n'est pas une preuve formelle d'ordonnançabilité : les valeurs viennent d'un simulateur, d'un seul run et de maxima observés.
+## 7. Reproduction
 
----
-
-## 5. Preuves fonctionnelles du run
-
-Le journal série du run montre : connexion Wi-Fi et MQTT, abonnements acquittés, PUBACK QoS 1 du statut `online`, deux activations puis désactivations de l'alarme, et le PUBACK QoS 1 de `edge/alerte`. Ces éléments prouvent le fonctionnement des chemins observés ; ils ne mesurent pas un temps de réponse.
-
-**À ne pas confondre avec les durées de la section 2.** Dans `edge/metriques`, `inf_us` mesure uniquement l'appel `clf.predict()`, et `lat_ms` mesure le temps entre la fin de l'acquisition et la fin de la décision Edge (attente dans la file comprise).
-
-Journal brut du run : à conserver dans `simulation/`.
-
----
-
-## 6. Mesures qui renforceraient l'analyse
-
-- Instants de relâchement, de début et de fin de chaque travail, pour mesurer R directement.
-- Temps CPU séparé des préemptions, et coût des activations INFER sans échantillon.
-- Une fenêtre COM plus longue ou un run contenant une alerte pendant la mesure.
-- Mesure sous alarme active, pour couvrir le chemin le plus chargé.
-- Mesures en S1, S2 et S3.
-
----
-
-## 7. Limites
-
-1. **Simulation :** valeurs [I], non transposables telles quelles à un vrai ESP32.
-2. **Maxima observés sur un seul run :** pas des WCET ; un cas pire peut exister.
-3. **Temps écoulé et non temps CPU :** inclut des préemptions (effet pessimiste, H1).
-4. **Tâches système non modélisées :** effet potentiellement optimiste (H4).
-5. **Fenêtres différentes :** COM (≈ 10 s), INFER et ACQ (≈ 100 s) ne couvrent pas les mêmes événements.
-6. **INFER conditionnel :** le coût des activations sans échantillon n'est pas mesuré.
-7. **Affichages `[ALARM]` / `[FOG]` :** peuvent être inclus dans le maximum d'INFER.
-8. **Mutex :** durée de détention observée, pas une borne garantie du blocage ($B$).
-9. **D = T :** hypothèse à valider.
-10. **Mode S4 uniquement.**
-
----
-
-## 8. Reproduction
-
-1. Ouvrir le projet Wokwi (lien dans `simulation/liens_wokwi.txt`).
-2. Vérifier que `model.h` est le modèle v1 de Bahi et que les quatre macros `PRINT_*` valent 0.
-3. Lancer en mode S4 et attendre :
-   ```text
-   [TIMING] steady-state C collection enabled after 5 s stable MQTT
-   ```
-4. Laisser tourner environ 3 minutes, jusqu'à l'apparition des lignes `[TIMING][JITTER]`, `[TIMING][C][elapsed]` (COM, ACQ, INFER) et `[TIMING][MUTEX]`.
-5. Enregistrer la sortie série dans `simulation/` avec le nom du run.
-6. Répéter 3 fois ; garder le maximum par tâche ; refaire les calculs des sections 3 et 4.
-
----
+1. Ouvrir le projet Wokwi (`simulation/liens_wokwi.txt`).
+2. Vérifier `model.h` v1, `METRICS_EVERY=10` et les quatre macros `PRINT_*` à `0`.
+3. Lancer en mode S4 et attendre `[TIMING] steady-state C collection enabled after 5 s stable MQTT`.
+4. Laisser tourner ≈ 3 minutes jusqu'à l'affichage de `[TIMING][JITTER]`, `[TIMING][C][elapsed]` (COM, ACQ, INFER) et `[TIMING][MUTEX]`.
+5. Répéter 3 fois et conserver chaque journal brut dans `simulation/`.
 
 ## Références
 
-À compléter après vérification (chaque source doit être ouverte, avec sa date de consultation) : documentation FreeRTOS sur `vTaskDelayUntil` et sur les mutex à héritage de priorité ; article de Liu et Layland (1973) pour la borne RM.
+* Documentation FreeRTOS (`vTaskDelayUntil`, mutex à héritage de priorité) — à ouvrir et dater lors du rapport final.
+* Liu, C. L., & Layland, J. W. (1973). *Scheduling Algorithms for Multiprogramming in a Hard-Real-Time Environment*. JACM, 20(1), 46–61.
