@@ -1,0 +1,8 @@
+avant coupure :
+{"total":4947,"alertes":451,"fausses_alarmes_evitees":4018,"desaccords_edge_fog":235,"derniere_reception":1797676402}
+Cloud coupe, resultats Fog :
+m2i2a/equipe30/fog/resultats {"seq": 212, "ts": 1797676400, "mode": "S4", "y_fog": 1, "y_edge": 1, "confirme": false, "src": "fog", "mv_fog": 2, "lat_fog_ms": 42.12}
+m2i2a/equipe30/fog/resultats {"seq": 213, "ts": 1797676401, "mode": "S4", "y_fog": 1, "y_edge": 1, "confirme": false, "src": "fog", "mv_fog": 2, "lat_fog_ms": 40.83}
+m2i2a/equipe30/fog/resultats {"seq": 214, "ts": 1797676402, "mode": "S4", "y_fog": 1, "y_edge": 1, "confirme": false, "src": "fog", "mv_fog": 2, "lat_fog_ms": 38.28}
+apres retour du Cloud :
+{"total":5043,"alertes":451,"fausses_alarmes_evitees":4114,"desaccords_edge_fog":235,"derniere_reception":1797676508}

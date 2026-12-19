@@ -1,0 +1,12 @@
+# Test tampon Cloud en S4, repetition r1 (methode v2 + comparaison des seq)
+Sante du Cloud avant : {"ok":true}
+Dernier resultat Fog avant : m2i2a/equipe30/fog/resultats {"seq": 1494, "ts": 1797678412, "mode": "S4", "y_fog": 1, "y_edge": 1, "confirme": false, "src": "fog", "mv_fog": 2, "lat_fog_ms": 43.4}
+Cloud arrete : 11:09:57 UTC
+Cloud relance : 11:10:28 UTC
+Vus sur le broker : 21 (seq 1497 -> 1518 , etendue 22 )
+En base dans cette etendue : 21
+Vus sur le broker mais absents de la base : []
+En base mais jamais vus sur le broker : []
+Retard recu_at - ts (s) : min 198 max 219 ecart 21
+Etalement des ts (s) : 21
+Etalement des recu_at (s) : 0

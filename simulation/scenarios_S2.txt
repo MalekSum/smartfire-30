@@ -1,0 +1,3 @@
+m2i2a/equipe30/fog/resultats {"seq": 202, "ts": 1797591788, "mode": "S2", "y_fog": 1, "y_edge": -1, "confirme": false, "src": "fog", "mv_fog": 2, "lat_fog_ms": 56.99}
+m2i2a/equipe30/fog/resultats {"seq": 203, "ts": 1797591789, "mode": "S2", "y_fog": 1, "y_edge": -1, "confirme": false, "src": "fog", "mv_fog": 2, "lat_fog_ms": 57.34}
+m2i2a/equipe30/fog/resultats {"seq": 204, "ts": 1797591790, "mode": "S2", "y_fog": 1, "y_edge": -1, "confirme": false, "src": "fog", "mv_fog": 2, "lat_fog_ms": 58.4}

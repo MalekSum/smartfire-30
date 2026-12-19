@@ -1,0 +1,10 @@
+# Fog redemarre : telechargement du modele par REST
+--- Cloud (acces API) ---
+cloud-1  | 2026-12-19T10:15:58.635629416Z INFO:     172.18.0.1:38884 - "GET /api/modele/version HTTP/1.1" 200 OK
+cloud-1  | 2026-12-19T10:16:02.547290246Z INFO:     172.18.0.4:50226 - "GET /api/modele/version HTTP/1.1" 200 OK
+cloud-1  | 2026-12-19T10:16:02.557588347Z INFO:     172.18.0.4:50228 - "GET /api/modele/latest?couche=fog HTTP/1.1" 200 OK
+cloud-1  | 2026-12-19T10:16:11.741252340Z INFO:     172.18.0.4:43960 - "GET /api/modele/version HTTP/1.1" 200 OK
+cloud-1  | 2026-12-19T10:16:11.748120740Z INFO:     172.18.0.4:43968 - "GET /api/modele/latest?couche=fog HTTP/1.1" 200 OK
+--- Fog ---
+fog-1  | 2026-12-19T10:16:04.680304119Z Modèle Fog chargé, version 2
+fog-1  | 2026-12-19T10:16:12.803591574Z Modèle Fog chargé, version 2
