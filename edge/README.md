@@ -1,23 +1,27 @@
 # SmartFire30-Edge
 
-Edge node of the SmartFire-30 AIoT fire-detection system (M2 I2A, UMBB, module SEI). An ESP32 simulated in Wokwi reads three sensors, filters them, decides locally with a TinyML model, triggers the alarm without any network, and publishes over MQTT according to the active scenario (S1 to S4).
+Edge node of the SmartFire-30 AIoT fire-detection system (M2 I2A, UMBB, module SEI).
 
-Firmware: C/C++ Arduino with FreeRTOS, as required by the contract (no rewrite in Python).
+An ESP32 simulated in Wokwi reads three sensor modules, filters measurements and participates in the S1–S4 distributed inference architecture. In **S3 and S4**, the Edge performs local inference using a TinyML model and can trigger its local alarm without depending on network connectivity. In **S1 and S2**, inference decisions come from the Fog/Cloud pipeline.
+
+Firmware: C/C++ Arduino with FreeRTOS (`SmartFire Edge FINAL metrics+RTT v2`).
 
 ## What the firmware does
 
-- Acquires temperature and humidity (DHT22), gas (MQ-2 type sensor) and a flame signal at 1 Hz.
-- Filters: sliding median over 5 samples (t, h, gas), majority vote over 3 samples (flame).
-- Computes `dt = (T(n) - T(n-5)) / 5` (0 during the first 5 seconds) and a validity flag `valid` (NaN or out-of-range values).
-- Runs the real Random Forest model `model.h` (v1, from the IA team) in scenarios S3 and S4. In S1 and S2 the decision comes from the Fog.
-- Applies the alarm rule: 2 consecutive class-2 decisions switch the alarm on (red LED and buzzer), 10 consecutive non-fire decisions switch it off.
-- Publishes JSON on MQTT according to the contract (topics, QoS, retain).
-- Measures its own timing (jitter, execution time per task, mutex hold time) for the schedulability analysis.
+* Acquires temperature and humidity (DHT22), gas (MQ-2 type sensor) and a flame signal at 1 Hz.
+* Filters: sliding median over 5 samples (t, h, gas), majority vote over 3 samples (flame).
+* Computes `dt = (T(n) - T(n-5)) / 5` (0 during the first 5 seconds) and a validity flag `valid` (NaN or out-of-range values).
+* Runs the real Random Forest model `model.h` (v1, from the IA team) in scenarios S3 and S4. In S1 and S2 the decision comes from the Fog/Cloud pipeline.
+* Applies the alarm rule: 2 consecutive class-2 decisions switch the alarm on (red LED and buzzer), 10 consecutive non-fire decisions switch it off.
+* Publishes JSON on MQTT according to the contract (topics, QoS, retain), using native ESP-MQTT QoS 1 for alerts and status.
+* Publishes timing metrics on `edge/metriques` (QoS 0, non-retained), configurable via `METRICS_EVERY`.
+* Correlates S1/S2 Fog/Cloud responses by exact `(seq, mode)` for application-level RTT measurement (`inf_us=0`).
+* Measures its own timing (jitter, elapsed body time per task, mutex hold time) for the schedulability analysis.
 
 ## Hardware (simulated) and wiring
 
 | Component | ESP32 pin | Note |
-|---|---|---|
+| --- | --- | --- |
 | DHT22 data | GPIO 15 | 3V3 and GND |
 | Gas sensor (analog out) | GPIO 34 | ADC1, 12 bits (0 to 4095) |
 | Flame sensor (digital out) | GPIO 27 | interrupt on CHANGE; **simulated by a photoresistor (LDR) module**, active LOW (`FLAME_ACTIVE_LOW 1`) |
@@ -32,7 +36,7 @@ Firmware: C/C++ Arduino with FreeRTOS, as required by the contract (no rewrite i
 
 ```text
 edge/
-├── smartfire_edge.ino    main firmware
+├── smartfire_edge.ino    main firmware (metrics+RTT v2)
 ├── smartfire_config.h    MQTT host and port (public dev broker, no password)
 ├── model.h               Random Forest model v1 (from the IA team)
 ├── test_data.h           test set for the replay check (from the IA team)
@@ -42,30 +46,67 @@ edge/
 simulation/
 └── liens_wokwi.txt       public Wokwi project link
 docs/
-├── ordonnancabilite.md   timing measurements and schedulability analysis
-└── usage_ia_rabah.md     AI usage declaration
+├── ordonnancabilite.md   timing measurements (3 runs) and indicative RM analysis
+├── usage_ia_rabah.md     AI usage declaration
+└── resultats/
+    └── energie.csv       energy estimation [E] (Espressif ESP32 Datasheet v5.3)
 ```
 
 ## Libraries
 
-`libraries.txt`: `ArduinoJson@7.4.3` and `DHT sensor library for ESPx` (DHTesp). The MQTT client is **ESP-MQTT** (ESP-IDF component, `mqtt_client.h`), used instead of PubSubClient because it supports QoS 1 natively. It is not an Arduino library, so `libraries.txt` cannot install it: it must be available in the Wokwi build environment. Tested with Arduino-ESP32 core 3.3.12.
+`libraries.txt`: `ArduinoJson@7.4.3` and `DHT sensor library for ESPx` (DHTesp). The MQTT client is **ESP-MQTT** (ESP-IDF component, `mqtt_client.h`), used instead of PubSubClient because it supports QoS 1 natively. It is not an Arduino library, so `libraries.txt` cannot install it: it must be available in the Wokwi build environment. Tested with **Arduino-ESP32 core 3.3.12**.
 
 ## FreeRTOS architecture
 
-Three periodic tasks, pinned to core 1, using `vTaskDelayUntil`. Priorities follow Rate Monotonic (shortest period, highest priority).
+Three periodic tasks, pinned to core 1, using `vTaskDelayUntil`. Priorities follow Rate Monotonic (shortest period, highest priority), per the team's Jalon 2 decision.
 
 | Task | Role | Period | Priority |
-|---|---|---:|---:|
+| --- | --- | ---: | ---: |
 | `taskCom` | communication: MQTT status, publication of samples, metrics and alerts | 10 ms | 3 |
-| `taskInfer` | inference, alarm state machine, LEDs and buzzer | 100 ms | 2 |
+| `taskInfer` | inference, S1/S2 RTT correlation, alarm state machine, LEDs and buzzer | 100 ms | 2 |
 | `taskAcq` | acquisition, filtering, `dt`, validity | 1000 ms | 1 |
 
 Synchronisation:
 
-- Queues: `qSample` (ACQ to INFER), `qOut` (INFER to COM), `qRemote` (MQTT callback to INFER), `qAlert` (INFER to COM). Sends are non-blocking.
-- Mutex `mtx` (priority inheritance) protects the alarm state (`fireStreak`, `clearStreak`, `active`) and the shared parameters (`gMode`, `gSeuil`, `gNConfirm`).
-- Interrupt on GPIO 27 counts the edges of the flame signal.
-- The alarm decision never waits for the network: the local alarm works even if Wi-Fi, the broker or the Cloud are down.
+* Queues: `qSample` (8, ACQ to INFER), `qOut` (120, INFER to COM), `qRemote` (16, MQTT callback to INFER), `qAlert` (8, INFER to COM), `qMetrics` (64, INFER to COM). Sends are non-blocking.
+* Mutex `mtx` (priority inheritance) protects the alarm state (`fireStreak`, `clearStreak`, `active`) and shared parameters (`gMode`, `gSeuil`, `gNConfirm`).
+* Critical section `pendingFogMux` protects the `pendingFogRequests[128]` table used for S1/S2 RTT correlation.
+* Interrupt on GPIO 27 counts the edges of the flame signal.
+* The local alarm never waits for the network in S3 and S4.
+
+## Memory footprint \[M\]
+
+Compiled with **Arduino IDE 2.3.10**, board **ESP32 Dev Module**, **Arduino-ESP32 core 3.3.12**, partition scheme **`Default 4MB with spiffs (1.2MB APP/1.5MB SPIFFS)`** (app max `1 310 720 bytes`), CPU **`240MHz (WiFi/BT)`**, Flash **`4MB (32Mb)` / `QIO` / `80MHz`**, `METRICS_EVERY=10`, all debug macros at `0`, firmware commit `<FIRMWARE_COMMIT_HASH>`:
+
+| Build | Flash | Flash % | Global RAM | RAM % |
+| --- | ---: | ---: | ---: | ---: |
+| With `model.h` (v1) | `1 066 605 bytes` | `81 %` | `52 044 bytes` | `15 %` |
+| Without model inference | `1 059 697 bytes` | `80 %` | `52 044 bytes` | `15 %` |
+
+* **Observed Flash difference between the two builds**: **`+6 908 bytes`** (`6.75 KiB`). This is the difference between the build with the Random Forest inference path enabled and the comparison build with model inference disabled. It is not the raw file size of `model.h`.
+* **Static global RAM**: no difference was observed (`52 044 bytes` in both builds). This does not measure all runtime heap and stack consumption.
+
+## Metrics (`edge/metriques`)
+
+* Published on `m2i2a/equipe30/edge/metriques`, **QoS 0**, **non-retained**.
+* Example payload (valid JSON):
+
+```json
+{
+  "id": "edge30-wokwi",
+  "seq": 52,
+  "mode": "S4",
+  "lat_ms": 98.94,
+  "inf_us": 61
+}
+```
+
+* **S3 / S4 (local decision)**: `inf_us` measures `clf.predict()` only (`esp_timer_get_time()`); `lat_ms` runs from end of acquisition/preprocessing to end of Edge decision (rounded up with `ceil()` to `0.01 ms` so `lat_ms >= inf_us / 1000`).
+* **S1 / S2 (remote decision)**: application-level RTT from Edge enqueue time to MQTT callback receipt (`inf_us = 0`), correlated by exact `(seq, mode)`.
+* **`METRICS_EVERY`** macro at top of `smartfire_edge.ino`:
+  * `10U` (default): normal operation, demo, video (1 sample every 10 s at 1 Hz).
+  * `1U`: temporary measurement campaign (collects 100 samples in ≈ 1 min 40 s).
+* Note: Wokwi S1/S2 RTT goes through the public Internet broker **`broker.emqx.io:1883`**, so it must be reported separately from local Mosquitto emulator measurements (`rtt_test [M]`).
 
 ## JSON message (`edge/capteurs`)
 
@@ -75,24 +116,14 @@ Synchronisation:
 {"id":"edge30-wokwi","seq":1042,"ts":1767225600,"mode":"S4","t":24.6,"h":47.2,"gaz":512,"flame":0,"dt":0.02,"valid":1,"y_edge":0,"a_seuil":0,"mv":1}
 ```
 
-| Field | Meaning |
-|---|---|
-| `id`, `seq`, `ts` | node id, sequence number, Unix epoch seconds (NTP) |
-| `mode` | active scenario, `S1` to `S4` |
-| `t`, `h`, `gaz`, `flame`, `dt` | filtered values (flame: majority vote) |
-| `valid` | 0 if a reading is NaN or out of range |
-| `y_edge` | local decision (0 normal, 1 disturbance, 2 fire; -1 if not computed) |
-| `a_seuil` | classic threshold detector (`gaz >= 2000`) |
-| `mv` | model version |
-
-Samples are not published until NTP time is available (the contract requires an epoch timestamp).
+Samples are not published until NTP time is available (`pool.ntp.org`, epoch `>= 1700000000`).
 
 ## MQTT
 
 Broker (development): `broker.emqx.io:1883`, set in `smartfire_config.h`. **No password in the project.** Topic prefix: `m2i2a/equipe30/`.
 
 | Topic | Direction | QoS | Retained |
-|---|---|---:|---|
+| --- | --- | ---: | --- |
 | `edge/capteurs` | Edge to Fog | 0 | no |
 | `edge/metriques` | Edge to measurement tools | 0 | no |
 | `edge/alerte` | Edge to Fog (alarm activation) | 1 | no |
@@ -103,18 +134,16 @@ Broker (development): `broker.emqx.io:1883`, set in `smartfire_config.h`. **No p
 
 ## Scenarios and how to change them
 
-The active scenario is set by publishing the plain text `S1`, `S2`, `S3` or `S4` (retained) on `m2i2a/equipe30/edge/commande/mode`. Default: `S4`.
+The active scenario is set by publishing `S1`, `S2`, `S3` or `S4` (retained) on `m2i2a/equipe30/edge/commande/mode`. Default: `S4`.
 
-| Scenario | Who decides | Edge publication |
-|---|---|---|
-| S1 | Cloud (through the Fog) | every second, `y_edge = -1` |
-| S2 | Fog | every second, `y_edge = -1` |
-| S3 | Edge | heartbeat every 10 s, plus alerts |
-| S4 | Edge (alarm), Fog (confirmation) | every second if `y_edge != 0`, otherwise every 10 s |
+| Scenario | Decision layer | Edge behavior |
+| --- | --- | --- |
+| S1 | Cloud (through Fog) | Publishes measurements every second; `y_edge = -1` |
+| S2 | Fog | Publishes measurements every second; `y_edge = -1` |
+| S3 | Edge | Local inference; heartbeat every 10 s plus alerts |
+| S4 | Edge + Fog | Edge handles local alarms; Fog provides confirmation. Publishes every second when `y_edge != 0`, otherwise every 10 s. |
 
-In S1 and S2, if no Fog result arrives for more than 3 s the decision is -1 and the alarm cannot trigger. This is intentional: it shows the fragility of these scenarios compared to S3 and S4.
-
-Example with MQTT Explorer or `mosquitto_pub`:
+Example:
 
 ```bash
 mosquitto_pub -h broker.emqx.io -t "m2i2a/equipe30/edge/commande/mode" -m "S3" -r
@@ -122,32 +151,27 @@ mosquitto_pub -h broker.emqx.io -t "m2i2a/equipe30/edge/commande/mode" -m "S3" -
 
 To watch the messages: `mosquitto_sub -h broker.emqx.io -t "m2i2a/equipe30/#" -v`
 
-## Running the simulation
-
-1. Open the Wokwi project (link in `simulation/liens_wokwi.txt`).
-2. Check that the files of this folder are in the project (`smartfire_edge.ino`, `smartfire_config.h`, `model.h`, `diagram.json`, `libraries.txt`).
-3. Start the simulation and open the serial monitor. Expected sequence: Wi-Fi connected, MQTT connected, subscriptions acknowledged, `edge/statut` online acknowledged.
-4. Move the sliders: gas high alone gives the orange LED (disturbance); gas and temperature high with flame gives the red LED and the buzzer after 2 consecutive fire decisions; the green LED returns after 10 normal readings. Flame detection depends on the light level of the LDR module (low output = light): check the threshold in Wokwi.
-
 ## Debug macros and timing
 
-At the top of `smartfire_edge.ino`: `PRINT_JSON`, `PRINT_ACQ_LOG`, `PRINT_COM_HEARTBEAT`, `PRINT_MQTT_QUEUE_LOG`.
+Keep `PRINT_JSON`, `PRINT_ACQ_LOG`, `PRINT_COM_HEARTBEAT` and `PRINT_MQTT_QUEUE_LOG` at **`0`** for Flash/RAM builds and timing runs. Full 3-run timing/jitter results: `docs/ordonnancabilite.md`. All Wokwi timing values are indicative **`[I]`** (not proven WCET).
 
-**Keep them at 0** for timing runs: serial printing slows the simulator. Set `PRINT_JSON` and `PRINT_ACQ_LOG` to 1 only to display the JSON and the raw and filtered values (evidence of the filtering). Do not use that mode for `[TIMING]` values.
+## Energy estimation \[E\]
 
-Timing output (after 5 s of stable MQTT): `[TIMING][JITTER]` (ACQ, 100 intervals), `[TIMING][C][elapsed]` (COM, INFER, ACQ), `[TIMING][MUTEX]`. Results and analysis: `docs/ordonnancabilite.md`. All values are indicative [I] (Wokwi time, maximum observed, not a proven WCET).
+`docs/resultats/energie.csv` estimates daily energy consumption for the bare ESP32 SoC (3.3 V, 240 MHz) based on Espressif ESP32 Series Datasheet v5.3 (consulted 2026-12-19) on the nominal cadence (`METRICS_EVERY=10`):
 
-## Replay test (accuracy on the Edge)
+* **S1 / S2**: `1154.40 mAh/day` (`I_moy = 48.10 mA`)
+* **S3**: `976.80 mAh/day` (`I_moy = 40.70 mA`)
+* **S4 (normal, `y_edge=0`)**: `979.44 mAh/day` (`I_moy = 40.81 mA`)
 
-The test set `test_data.h` is replayed on the Edge model to compute its accuracy, to be compared with the Python accuracy. Result obtained: 494/500 (98.80 %), average inference 51.97 us [I]. **[TO COMPLETE: file or macro that runs the replay, and Python accuracy from the IA team.]**
+These are estimates, not direct current measurements. They represent the ESP32 SoC under the stated current and activity assumptions. External sensors, LEDs, buzzer, voltage regulator and development-board overhead are excluded. The `edge/metriques` instrumentation traffic is also excluded from the nominal energy scenario calculation.
 
 ## Known limits
 
-- Times are from the Wokwi simulator [I]; they differ from a real ESP32.
-- The flame sensor is simulated by an LDR module.
-- The development broker is public and has no authentication or TLS; the security evidence (passwords, ACL, TLS) is provided on the local Mosquitto by the broker team.
-- S4 is the scenario with detailed test evidence; S1, S2 and S3 are implemented but not fully demonstrated yet.
-- Offline mode (broker or Wi-Fi cut), energy estimation and the round-trip latency measurement in S1 and S2 are still to be done.
+* Timing values come from the Wokwi simulator `[I]`; they differ from a real ESP32.
+* The flame sensor is simulated by an LDR module.
+* The development broker (`broker.emqx.io:1883`) is public with no authentication or TLS. Security configuration and test evidence for the secured local Mosquitto broker are documented separately by the broker team.
+* S1/S2 RTT measurement logic is implemented in firmware, but captured `edge/metriques` RTT logs for S1 and S2 are still to be collected with Khelfa.
+* Dedicated proof logs/captures for S1/S2/S3 mode switching, the 3 s Fog timeout, broker cut (offline degraded mode), and the buzzer visual capture are still to be archived in `simulation/`.
 
 ## Authors and AI usage
 
