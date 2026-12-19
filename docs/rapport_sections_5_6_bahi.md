@@ -1,0 +1,84 @@
+# Sections 5 et 6 : volet IA et expérimentations (brouillon Bahi, 19 décembre 2026)
+
+Légende : [M] mesuré sur le jeu simulé, [I] mesure indicative (simulateur, jeu externe), [E] valeur d'une source externe. Sauf mention, les valeurs sont des moyennes sur 5 graines (1 à 5) sur le jeu de test.
+
+## 5. Volet IA
+
+### 5.1 Rôle des trois modèles
+
+Chaque couche exécute un modèle adapté à ses ressources. L'Edge (ESP32) embarque une forêt aléatoire de 8 arbres de profondeur 6, exportée en C avec micromlgen. Le Fog exécute une forêt aléatoire de 100 arbres de profondeur 12. Le Cloud exécute un gradient boosting (HistGradientBoosting). Un détecteur à seuil (gaz ≥ 2000) sert de référence. Les modèles publiés sont décrits dans `models/registry.json` : Edge v1, Fog v2, Cloud v2.
+
+### 5.2 Données et séparation
+
+Le jeu est synthétique et suit les conventions du contrat commun (§4). Il contient 5 variables (t, h, gaz, flame, dt), échantillonnées à 1 Hz, et trois classes : normal, perturbation (cuisson, vapeur) et incendie (y compris le feu couvant). La graine 42 produit 82 829 lignes et 510 épisodes ; `python -m ia.make_dataset` le régénère à l'identique.
+
+La séparation se fait **par épisode** (357 pour l'entraînement, 76 pour la validation, 77 pour le test). Les lignes d'un même épisode sont corrélées : un découpage par ligne ferait fuir l'information et gonflerait les scores.
+
+### 5.3 Résultats [M]
+
+| Modèle | F1 incendie | Fausses alarmes |
+|---|---|---|
+| Détecteur à seuil (gaz ≥ 2000) | 0,776 | 0,101 |
+| Edge (8 arbres, profondeur 6) | 0,971 | 0,005 |
+| Fog (100 arbres, profondeur 12) | 0,968 | 0,007 |
+| Cloud (gradient boosting) | 0,963 | 0,009 |
+
+Le gaz seul donne une exactitude équilibrée de 0,806, contre 0,970 avec les 5 variables. La compression de la forêt du Fog vers l'Edge coûte −0,003 ± 0,006 de F1. Les scores élevés viennent d'un jeu synthétique facile ; ils ne se transposent pas tels quels à des mesures réelles.
+
+### 5.4 Tailles et exécution sur l'ESP32
+
+- Fichiers du dépôt (`compress=3`, prédictions identiques) : Fog 8 528,8 → 2 389,2 Ko, Cloud 3 175,1 → 1 399,8 Ko [M].
+- Edge : environ 51 Ko pour le modèle déployé (graine 42, 50,8 Ko) et environ 56 Ko en moyenne sur 5 graines [M]. Ce sont deux mesures de la même grandeur sur des échantillons différents.
+- Firmware complet (Arduino IDE, ESP32 Dev Module) : Flash 1 067 329 o (81,43 %), RAM globale 48 956 o (14,94 %) [M]. Modèle seul, par différence de deux compilations : 7 192 o de Flash et 0 o de RAM globale (pile non mesurée).
+- Simulation ESP32 (Rabah) : 494 prédictions justes sur 500 (98,80 %), identique à Python ; inférence 51,97 µs [I]. Le simulateur ne remplace pas une carte réelle.
+
+### 5.5 Analyses complémentaires (remarques du Dr Djerbi)
+
+Script : `python -m ia.analyse_djerbi`, résultats dans `docs/resultats/confusion_par_type.csv` et `sensibilite.csv` (graine 42 pour la confusion, 5 graines pour la sensibilité) [M].
+
+**Taux de flamme.** Le contrat annonce « environ 85 % ». Mesuré sur les épisodes d'incendie : 84,2 % sur les 10 dernières secondes, 81,3 % sur l'ensemble des lignes étiquetées incendie, 64,4 % sur toutes les lignes. Le générateur met `flame = 1` avec une probabilité de 0,85 à chaque seconde une fois la rampe au-dessus de 0,3 ; le chiffre du contrat vaut donc pour le plateau seulement.
+
+**Confusion par type d'épisode.** Sur la cuisson (1 336 lignes), le seuil déclenche l'alarme sur 485 lignes (36,3 %) et l'Edge sur 54 (4,0 %). Le seuil manque 14,6 % des lignes d'incendie et 18,6 % du feu couvant ; l'Edge en manque 1,0 % et 4,8 %, qu'il classe en perturbation. Le seuil ne se déclenche jamais sur la vapeur, dont le gaz reste sous 2000 par construction.
+
+**Sensibilité** (entraînement sur données propres, test sur données dégradées) :
+
+| Variante | F1 incendie | Fausses alarmes | Incendies manqués |
+|---|---|---|---|
+| référence | 0,971 | 0,005 | 0,043 |
+| sans dt | 0,948 | 0,002 | 0,094 |
+| autre graine de génération | 0,956 | 0,007 | 0,064 |
+| bruit sur t, sigma 0,3 | 0,968 | 0,006 | 0,044 |
+| bruit sur t, sigma 0,5 | 0,962 | 0,010 | 0,045 |
+
+Sans `dt`, les incendies manqués doublent. Un bruit de 0,5 °C sur `t` change peu la F1 mais double les fausses alarmes. Limites : le bruit n'est ajouté que sur `t`, et les valeurs de sigma sont des hypothèses.
+
+### 5.6 Dérive et ré-entraînement
+
+Une dérive de +400 sur le gaz donne une statistique de Kolmogorov-Smirnov de 0,744, au-dessus du seuil de 0,2 [M]. Le ré-entraînement (version 2) gagne sur les données dérivées et perd environ 0,025 de F1 sur l'ancien jeu de test (une graine) [M]. La démonstration en ligne (émulateur, détection, rechargement du Fog en moins de 30 s) n'est pas encore faite à la date de ce brouillon.
+
+### 5.7 Contrôle externe sur des mesures réelles [I]
+
+Jeu : « Indoor Fire Dataset with Distributed Multi-Sensor Nodes (Industrial Hall) », P. V, Mendeley Data, V1, 16 septembre 2024, doi: 10.17632/yghykzm4km.1, licence CC BY 4.0 (page consultée le 18 décembre 2026). 305 304 lignes, 9 capteurs, un point toutes les 10 s.
+
+AUC de chaque variable seule, feu contre fond puis feu contre nuisance : température 0,668 et 0,698 ; humidité 0,302 et 0,653 ; pente de température 0,496 et 0,500. Ce contrôle **ne valide pas le modèle** : le jeu n'a ni capteur de gaz équivalent ni flamme, son pas est de 10 s (le modèle est conçu pour 1 Hz) et ses nuisances ne sont pas notre cuisson ni notre vapeur. La pente à 10 s ne sépare pas les classes, ce qui ne soutient ni ne contredit `dt` sur ce jeu.
+
+### Limites de la simulation
+
+- Jeu synthétique fondé sur le contrat ; bruit simplifié (sensibilité testée sur `t` seulement).
+- `y_true` n'existe qu'en simulation ; il n'y a pas de vérité terrain sur le terrain.
+- 6 épisodes de feu couvant seulement dans le test ; la vapeur reste toujours sous un gaz de 2000.
+- Préchauffage et dérive thermique du MQ-2 non simulés.
+- Le contrat simule `t` jusqu'à environ 117 °C ; la plage du DHT22 est plus faible d'après sa fiche technique (à vérifier avant de conclure).
+- Une seule graine pour le modèle déployé ; le tableau est sur 5 graines.
+- Le modèle Edge compilé impose un nouveau firmware pour changer de version.
+- Performance simulée n'est pas validation terrain : le passage au réel exige des mesures sur capteurs physiques.
+
+## 6. Expérimentations (brouillon, à compléter)
+
+### 6.1 Protocole
+
+Quatre scénarios : S1 (décision au Cloud, `cloud_hgb`), S2 (décision au Fog, `fog_rf`), S3 (décision à l'Edge, `edge_rf`, avec confirmation sur plusieurs mesures) et S4 (alarme locale de l'Edge, puis décision finale du Fog). En S4, le Fog confirme si sa classe est 2 ; une fausse alarme évitée est une alarme du seuil que la décision finale n'a pas retenue. Chaque scénario est évalué sur la qualité (F1 incendie, fausses alarmes, incendies manqués), la latence, la robustesse, l'énergie et le coût.
+
+### 6.2 Résultats
+
+Les preuves de simulation (captures et journaux des scénarios S1 à S4, coupures du Cloud et du Fog) sont dans `simulation/`. Les mesures de latence, réseau, robustesse, énergie et coût ne sont pas encore dans le dépôt à la date de ce brouillon : cette section sera complétée avec `latence.csv`, `reseau.csv`, `robustesse.csv`, `energie.csv` et `cout.csv`, puis avec le `qualite.csv` final. Aucune recommandation n'est écrite avant ces chiffres.
