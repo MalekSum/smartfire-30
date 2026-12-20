@@ -1,4 +1,4 @@
-# Sections 5 et 6 : volet IA et expérimentations (brouillon Bahi, 19 décembre 2026)
+# Sections 5 et 6 : volet IA et expérimentations (brouillon Bahi, 20 décembre 2026)
 
 Légende : [M] mesuré sur le jeu simulé, [I] mesure indicative (simulateur, jeu externe), [E] valeur d'une source externe. Sauf mention, les valeurs sont des moyennes sur 5 graines (1 à 5) sur le jeu de test.
 
@@ -52,9 +52,17 @@ Script : `python -m ia.analyse_djerbi`, résultats dans `docs/resultats/confusio
 
 Sans `dt`, les incendies manqués doublent. Un bruit de 0,5 °C sur `t` change peu la F1 mais double les fausses alarmes. Limites : le bruit n'est ajouté que sur `t`, et les valeurs de sigma sont des hypothèses.
 
-### 5.6 Dérive et ré-entraînement
+### 5.6 Dérive, ré-entraînement et démonstration en ligne
 
-Une dérive de +400 sur le gaz donne une statistique de Kolmogorov-Smirnov de 0,744, au-dessus du seuil de 0,2 [M]. Le ré-entraînement (version 2) gagne sur les données dérivées et perd environ 0,025 de F1 sur l'ancien jeu de test (une graine) [M]. La démonstration en ligne (émulateur, détection, rechargement du Fog en moins de 30 s) n'est pas encore faite à la date de ce brouillon.
+**Hors ligne.** Une dérive de +400 sur le gaz donne une statistique de Kolmogorov-Smirnov (KS) de 0,744, au-dessus du seuil de 0,2 [M]. Le ré-entraînement (version 2) gagne sur les données dérivées et perd environ 0,025 de F1 sur l'ancien jeu de test (une graine) [M].
+
+**En ligne** (20 décembre 2026, pile Docker locale : Mosquitto, Fog, Cloud, Node-RED ; scénario S2 ; émulateur de Khelfa) [M]. Deux séries de 300 mesures normales à 1 Hz, la seconde avec `--derive gaz:400`. Comparaison des deux séries d'après l'export du Cloud : gaz moyen de 227,24 à 627,24, KS = 1,000 ; pour t, h, flame et dt, KS entre 0,000 et 0,014. La dérive est détectée sur le gaz et sur lui seul. Limite : les deux séries viennent du même émulateur, la comparaison est donc contrôlée.
+
+Le script `ia.drift --url`, qui compare aux données d'entraînement, signale aussi t et h en dérive (KS de 0,512 et 0,929 à 0,938) **sans dérive injectée** : un épisode unique de 5 minutes ne représente pas la population d'entraînement (gaz normal du jeu : médiane 383, de 58 à 800 [M]). Un détecteur en ligne doit donc prendre sa référence sur le déploiement lui-même et non sur la population d'entraînement.
+
+**Rechargement du Fog.** Le Fog interroge `/api/modele/version` toutes les 30 s (valeur écrite en dur dans `service.py`) et recharge à chaud quand la version du Fog change. Six essais (même modèle republié sous la version 3, puis 2, en alternance) : 21,6 ; 29,6 ; 30,2 ; 30,1 ; 29,5 ; 30,1 s, soit une moyenne de 28,5 s et un maximum de 30,2 s [M]. La mesure est faite sur le poste et inclut l'interrogation des journaux (environ 1 s). L'objectif « moins de 30 s » n'est donc **pas garanti** : trois essais sur six le dépassent de peu. Un intervalle réglable (par exemple 10 s) le garantirait ; la modification n'est pas faite à la date de ce document.
+
+**Versions en service.** `/api/modele/version` renvoie `{"edge":1,"fog":2,"cloud":2}` ; le Fog journalise « Modèle Fog chargé, version 2 » ; l'export du Cloud porte `mv_fog = 2` [M]. Preuves : `docs/resultats/jalon3_preuves_ia.md`.
 
 ### 5.7 Contrôle externe sur des mesures réelles [I]
 
@@ -68,6 +76,7 @@ AUC de chaque variable seule, feu contre fond puis feu contre nuisance : tempér
 - `y_true` n'existe qu'en simulation ; il n'y a pas de vérité terrain sur le terrain.
 - 6 épisodes de feu couvant seulement dans le test ; la vapeur reste toujours sous un gaz de 2000.
 - Préchauffage et dérive thermique du MQ-2 non simulés.
+- Le capteur de gaz de Wokwi lit au minimum 843 [I], au-dessus du maximum du gaz normal du contrat (800 [M]) : la classe « normal » est inatteignable sans étalonnage. Un étalonnage de la ligne de base dans le firmware (décalage ou deux points, 383 et 4095 sur l'échelle du contrat) est proposé ; c'est un changement de contrat et un point de passage au réel.
 - Le contrat simule `t` jusqu'à environ 117 °C ; la plage du DHT22 est plus faible d'après sa fiche technique (à vérifier avant de conclure).
 - Une seule graine pour le modèle déployé ; le tableau est sur 5 graines.
 - Le modèle Edge compilé impose un nouveau firmware pour changer de version.

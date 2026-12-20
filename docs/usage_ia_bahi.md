@@ -28,6 +28,7 @@ Claude (Anthropic), assistant conversationnel utilisé via l'interface web, en p
 | `ia/drift.py`, `ia/retrain.py` | dérive et ré-entraînement | code proposé |
 | `ia/analyse_djerbi.py`, `docs/resultats/confusion_par_type.csv`, `docs/resultats/sensibilite.csv` | taux de flamme, confusion par type d'épisode, sensibilité | code proposé, résultats produits par mon exécution [M] |
 | `ia/external_check.py`, `docs/resultats/external_check.csv` | contrôle indicatif sur le jeu Mendeley Industrial Hall (AUC de t, h, pente) | code proposé, résultats produits par mon exécution [I] ; licence CC BY 4.0 |
+| `ia/derive_compare_runs.py`, `ia/mesure_rechargement_fog.py`, `docs/resultats/jalon3_preuves_ia.md` | démo de dérive en ligne et mesure du rechargement du Fog | code proposé, résultats produits par mon exécution [M] |
 | `ia/nettoyage.py`, `ia/README.md` | nettoyage du Jalon 2 et description du volet IA | code et rédaction proposés |
 | `docs/usage_ia_bahi.md` | cette déclaration | rédaction proposée |
 
