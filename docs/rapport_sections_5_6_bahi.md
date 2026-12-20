@@ -29,8 +29,8 @@ Le gaz seul donne une exactitude équilibrée de 0,806, contre 0,970 avec les 5 
 
 - Fichiers du dépôt (`compress=3`, prédictions identiques) : Fog 8 528,8 → 2 389,2 Ko, Cloud 3 175,1 → 1 399,8 Ko [M].
 - Edge : environ 51 Ko pour le modèle déployé (graine 42, 50,8 Ko) et environ 56 Ko en moyenne sur 5 graines [M]. Ce sont deux mesures de la même grandeur sur des échantillons différents.
-- Firmware complet (Arduino IDE, ESP32 Dev Module) : Flash 1 067 329 o (81,43 %), RAM globale 48 956 o (14,94 %) [M]. Modèle seul, par différence de deux compilations : 7 192 o de Flash et 0 o de RAM globale (pile non mesurée).
-- Simulation ESP32 (Rabah) : 494 prédictions justes sur 500 (98,80 %), identique à Python ; inférence 51,97 µs [I]. Le simulateur ne remplace pas une carte réelle.
+- Firmware complet (Arduino IDE 2.3.10, ESP32 Dev Module, core ESP32 3.3.12), mesure unique faite après l'étalonnage du gaz : Flash 1 066 877 o (81 %), RAM globale 52 044 o (15 %) [M]. Surcoût du chemin d'inférence, par différence de deux compilations (avec et sans) : 6 924 o de Flash et aucune variation de la RAM globale (pile non mesurée).
+- Simulation ESP32 (Rabah) : rejeu des 500 vecteurs de test (sans étalonnage, car déjà à l'échelle du modèle) : 494 prédictions justes sur 500 (98,80 %), identique à Python ; inférence moyenne 51,12 µs [I]. Le simulateur ne remplace pas une carte réelle.
 
 ### 5.5 Analyses complémentaires (remarques du Dr Djerbi)
 
@@ -76,7 +76,7 @@ AUC de chaque variable seule, feu contre fond puis feu contre nuisance : tempér
 - `y_true` n'existe qu'en simulation ; il n'y a pas de vérité terrain sur le terrain.
 - 6 épisodes de feu couvant seulement dans le test ; la vapeur reste toujours sous un gaz de 2000.
 - Préchauffage et dérive thermique du MQ-2 non simulés.
-- Le capteur de gaz de Wokwi lit au minimum 843 [I], au-dessus du maximum du gaz normal du contrat (800 [M]) : la classe « normal » est inatteignable sans étalonnage. Un étalonnage de la ligne de base dans le firmware (décalage ou deux points, 383 et 4095 sur l'échelle du contrat) est proposé ; c'est un changement de contrat et un point de passage au réel.
+- Le capteur de gaz de Wokwi lit au minimum 843 [I], au-dessus du maximum du gaz normal du contrat (800 [M]) : la classe « normal » est inatteignable sans étalonnage. Le firmware applique donc un étalonnage à deux points, **hors ligne et avec des constantes** (BRUT_PROPRE = 843 et BRUT_MAX = 4041, moyennes de 20 lectures Wokwi ; REF_CLEAN = 383 et REF_MAX = 4095, valeurs du jeu v1, graine 42 [M]), sans modifier `model.h` ni ré-entraîner ; ce n'est pas une mesure faite au démarrage. Vérification à trois niveaux : 843 donne 383 (classe 0), 2420 donne 2213 (classe 1), 4041 donne 4095 (classe 2). C'est un changement de contrat (v1.1, étalonnage de la ligne de base du capteur), une limite de la simulation (le capteur simulé ne couvre pas l'échelle du contrat) et un point de passage au réel (ligne de base propre à chaque MQ-2, préchauffage, dérive).
 - Le contrat simule `t` jusqu'à environ 117 °C ; la plage du DHT22 est plus faible d'après sa fiche technique (à vérifier avant de conclure).
 - Une seule graine pour le modèle déployé ; le tableau est sur 5 graines.
 - Le modèle Edge compilé impose un nouveau firmware pour changer de version.
