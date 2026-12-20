@@ -3,6 +3,7 @@
 //
 // Included:
 //   - Periodic acquisition (vTaskDelayUntil, 1000 ms), median(5), majority(3), dt, validity
+//   - MQ-2 two-point calibration: Wokwi raw ADC -> contract/model gas scale
 //   - contract JSON (13 fields), published on edge/capteurs (serial trace is optional)
 //   - edge/metriques JSON (id, seq, mode, lat_ms, inf_us), QoS 0 / non-retained
 //   - METRICS_EVERY=10 by default; set to 1 temporarily for measurement campaigns
@@ -54,6 +55,15 @@
 
 #define DHT_PIN    15
 #define MQ2_PIN    34      // ADC1 (ADC2 is unusable while Wi-Fi is on)
+
+// MQ-2 gas calibration (documented contract change: sensor baseline calibration).
+// Reference scale supplied by Bahi from dataset v1, seed 42.
+const float REF_CLEAN = 383.0f;   // median gas value for normal training samples
+const float REF_MAX   = 4095.0f;  // 12-bit ADC full scale used by the dataset
+
+// Wokwi sensor measurements: mean of 20 ADC readings at each endpoint.
+const float BRUT_PROPRE = 843.0f;  // clean-air / minimum slider reading
+const float BRUT_MAX    = 4041.0f; // maximum slider reading
 #define FLAME_PIN  27      // LDR module DO used as flame sensor (simulation)
 #define PIN_LED_G  33
 #define PIN_LED_O  32
@@ -113,7 +123,9 @@ struct Sample {
   uint32_t seq;
   time_t   ts;
   float    t, h;
-  int      gaz, flame;
+  int      gaz;       // calibrated gas value on the contract/model scale
+  int      gazRaw;    // median-filtered raw ADC value (internal diagnostics only)
+  int      flame;
   float    dt;
   int      valid, y_edge, a_seuil, mode;
   // Internal timing metadata (not part of edge/capteurs JSON).
@@ -228,8 +240,27 @@ bool validateReadings(float t, float h, int gas) {
   if (isnan(t) || isnan(h)) return false;
   if (t < -10.0f || t > 120.0f) return false;
   if (h < 0.0f || h > 100.0f) return false;
-  if (gas < 0 || gas > 4095) return false;   // safety net (12-bit ADC)
+  if (gas < 0 || gas > 4095) return false;   // validate the raw 12-bit ADC reading
   return true;
+}
+
+// Map the filtered raw Wokwi MQ-2 ADC value to the gas scale used by the
+// training dataset / contract. Do not apply this calibration again in Fog.
+float calibrateGas(float rawAdc) {
+  float calibrated;
+
+  if (BRUT_MAX > BRUT_PROPRE) {
+    calibrated = REF_CLEAN +
+        (rawAdc - BRUT_PROPRE) * (REF_MAX - REF_CLEAN) /
+        (BRUT_MAX - BRUT_PROPRE);
+  } else {
+    // Fallback requested by the team if the two raw endpoints are invalid.
+    calibrated = rawAdc - BRUT_PROPRE + REF_CLEAN;
+  }
+
+  if (calibrated < 0.0f) calibrated = 0.0f;
+  if (calibrated > 4095.0f) calibrated = 4095.0f;
+  return calibrated;
 }
 
 // Median of 5 values (sort a copy, take the middle one).
@@ -257,7 +288,7 @@ void fillSampleJson(JsonDocument& d, const Sample& s, int mv) {
   d["mode"]    = String("S") + String(s.mode);
   d["t"]       = round(s.t * 10.0) / 10.0;      // DHT22 resolution: 0.1
   d["h"]       = round(s.h * 10.0) / 10.0;
-  d["gaz"]     = s.gaz;
+  d["gaz"]     = s.gaz;      // calibrated value on the contract/model gas scale
   d["flame"]   = s.flame;
   d["dt"]      = round(s.dt * 100.0) / 100.0;   // 0.1 / 5 = 0.02 step
   d["valid"]   = s.valid;
@@ -498,7 +529,15 @@ void taskAcq(void*) {
     s.seq = seq++;
     const time_t now = time(nullptr);
     s.ts = (now >= 1700000000) ? now : 0;     // Unix epoch (NTP), 0 until synchronised
-    s.t = lastT; s.h = lastH; s.gaz = (int)lastG; s.flame = lastFlame; s.dt = lastDt;
+    // Median filtering is performed on the raw ADC readings first. Because the
+    // calibration is monotonic and linear between its endpoints, calibrating
+    // this median gives the same median scale while keeping one canonical value.
+    s.t = lastT;
+    s.h = lastH;
+    s.gazRaw = (int)round(lastG);
+    s.gaz = (int)round(calibrateGas(lastG));
+    s.flame = lastFlame;
+    s.dt = lastDt;
     s.valid = (valid && initialized) ? 1 : 0;
     s.y_edge = -1; s.a_seuil = 0; s.mode = 0; // filled by taskInfer
     // Contract metric start: acquisition and preprocessing are complete here.
@@ -515,10 +554,11 @@ void taskAcq(void*) {
     const uint32_t edges = flameEdges;
     portEXIT_CRITICAL(&flameMux);
     // raw(...) = sensor readings, filt(...) = after median / majority (evidence for E3)
-    Serial.printf("[ACQ] seq=%lu valid=%d raw(T=%.1f H=%.1f gas=%d fl=%d) "
-                  "filt(T=%.1f H=%.1f gas=%d fl=%d) dt=%.2f ts=%ld edges=%lu\n",
+    Serial.printf("[ACQ] seq=%lu valid=%d raw(T=%.1f H=%.1f gas_adc=%d fl=%d) "
+                  "filt(T=%.1f H=%.1f gas_adc=%d gas_model=%d fl=%d) dt=%.2f ts=%ld edges=%lu\n",
                   (unsigned long)s.seq, s.valid, t, h, gas, flame,
-                  s.t, s.h, s.gaz, s.flame, s.dt, (long)s.ts, (unsigned long)edges);
+                  s.t, s.h, s.gazRaw, s.gaz, s.flame, s.dt,
+                  (long)s.ts, (unsigned long)edges);
 #endif
 
     vTaskDelayUntil(&lastWake, pdMS_TO_TICKS(ACQ_PERIOD_MS));
