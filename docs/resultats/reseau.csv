@@ -1,1 +1,5 @@
 scenario,duree_s,n_msgs,octets_total,octets_par_min
+S2,380,360,79158,12499
+S1,380,360,79158,12499
+S3,380,70,11683,1845
+S4,380,107,19806,3127
