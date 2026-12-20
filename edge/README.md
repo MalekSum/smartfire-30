@@ -4,7 +4,7 @@ Edge node of the SmartFire-30 AIoT fire-detection system (M2 I2A, UMBB, module S
 
 An ESP32 simulated in Wokwi reads three sensor modules, filters measurements and participates in the S1–S4 distributed inference architecture. In **S3 and S4**, the Edge performs local inference using a TinyML model and can trigger its local alarm without depending on network connectivity. In **S1 and S2**, inference decisions come from the Fog/Cloud pipeline.
 
-Firmware: C/C++ Arduino with FreeRTOS (`SmartFire Edge FINAL metrics+RTT v2`).
+Firmware: C/C++ Arduino with FreeRTOS (`SmartFire Edge FINAL metrics+RTT v2 + MQ-2 Calibration`).
 
 ## What the firmware does
 
@@ -76,15 +76,40 @@ Synchronisation:
 
 ## Memory footprint \[M\]
 
-Compiled with **Arduino IDE 2.3.10**, board **ESP32 Dev Module**, **Arduino-ESP32 core 3.3.12**, partition scheme **`Default 4MB with spiffs (1.2MB APP/1.5MB SPIFFS)`** (app max `1 310 720 bytes`), CPU **`240MHz (WiFi/BT)`**, Flash **`4MB (32Mb)` / `QIO` / `80MHz`**, `METRICS_EVERY=10`, all debug macros at `0`, firmware commit `<FIRMWARE_COMMIT_HASH>`:
+Compiled with **Arduino IDE 2.3.10**, board **ESP32 Dev Module**, **Arduino-ESP32 core 3.3.12**, partition scheme **`Default 4MB with spiffs (1.2MB APP/1.5MB SPIFFS)`** (app max `1 310 720 bytes`), CPU **`240MHz (WiFi/BT)`**, Flash **`4MB (32Mb)` / `QIO` / `80MHz`**, `METRICS_EVERY=10`, all debug macros at `0`:
 
 | Build | Flash | Flash % | Global RAM | RAM % |
 | --- | ---: | ---: | ---: | ---: |
-| With `model.h` (v1) | `1 066 605 bytes` | `81 %` | `52 044 bytes` | `15 %` |
-| Without model inference | `1 059 697 bytes` | `80 %` | `52 044 bytes` | `15 %` |
+| With `model.h` (v1) | `1 066 877 bytes` | `81 %` | `52 044 bytes` | `15 %` |
+| Without model inference | `1 059 953 bytes` | `80 %` | `52 044 bytes` | `15 %` |
 
-* **Observed Flash difference between the two builds**: **`+6 908 bytes`** (`6.75 KiB`). This is the difference between the build with the Random Forest inference path enabled and the comparison build with model inference disabled. It is not the raw file size of `model.h`.
+* **Observed Flash difference between the two builds**: **`+6 924 bytes`** (`6.76 KiB`). This is the difference between the build with the Random Forest inference path enabled and the comparison build with model inference disabled. It is not the raw file size of `model.h`.
 * **Static global RAM**: no difference was observed (`52 044 bytes` in both builds). This does not measure all runtime heap and stack consumption.
+
+## MQ-2 Baseline Calibration (Contract Change)
+
+In Wokwi, the simulated `wokwi-gas-sensor` outputs **`843` ADC** even at its minimum (`0.1 ppm`), which is above the contract's normal gas upper bound (`800`) and the model's `0/1` split (`~753.5`). Per team decision (Hammache & Bahi), `model.h` v1 was **not** modified or retrained; instead, a documented two-point baseline calibration (`calibrateGas()`) is applied in `taskAcq` after median(5) filtering and before `clf.predict()` / JSON publication:
+
+* **Contract reference (Bahi, dataset v1, seed 42)**: `REF_CLEAN = 383.0f` (median of normal rows), `REF_MAX = 4095.0f` (12-bit full scale).
+* **Wokwi endpoints (Rabah, 20-reading mean)**: `BRUT_PROPRE = 843.0f` (`0.1 ppm`), `BRUT_MAX = 4041.0f` (max slider).
+* **Formula**: `g = REF_CLEAN + (rawAdc - BRUT_PROPRE) * (REF_MAX - REF_CLEAN) / (BRUT_MAX - BRUT_PROPRE)`, clamped to `[0, 4095]`.
+* **Calibration test table** (all valid samples, `valid=1`, `mv=1`):
+
+| Test | Raw ADC | Calibrated gas | `y_edge` |
+| --- | ---: | ---: | :---: |
+| MIN | 843 | 383 | 0 |
+| MEDIUM | 2420 | 2213 | 1 |
+| MAX | 4041 | 4095 | 2 |
+
+These results verify the calibration mapping and the observed model outputs at three Wokwi input levels; they do not constitute an exhaustive validation of the model.
+
+* **Contract change note**: real MQ-2 sensors also have varying clean-air baselines, preheat time, and drift, so baseline calibration must be noted as both a simulation limit and a real-world deployment requirement.
+
+## Replay Test (Model Consistency on Edge)
+
+The replay was performed using a separate Wokwi replay sketch (not during normal sensor acquisition). Calibration was intentionally not applied because `X_TEST` in `edge/test_data.h` already contains values on the model/contract scale:
+
+* **`REPLAY_TEST: 494/500 (98.80%) | inference moyenne: 51.12 us [I]`**
 
 ## Metrics (`edge/metriques`)
 
