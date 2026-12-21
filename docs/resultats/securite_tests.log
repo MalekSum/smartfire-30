@@ -1,4 +1,4 @@
-=== Tests de sécurité MQTT - 2026-12-18T07:44:52+01:00 - hôte localhost ===
+=== Tests de sécurité MQTT - 2026-12-20T13:48:28+01:00 - hôte localhost ===
 [REUSSI] Test 1 - connexion anonyme
       attendu : refus : not authorised
       constaté : CONNACK (5)

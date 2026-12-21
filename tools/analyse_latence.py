@@ -2,7 +2,9 @@
 
     python -m tools.analyse_latence
 Lit docs/resultats/latence.csv, écrit docs/resultats/latence_stats.csv (tableau du rapport)
-et docs/resultats/latence.png (barres avec barres d'erreur = écart-type).
+et docs/resultats/latence.png (boîtes à moustaches : médiane, quartiles, valeurs isolées).
+La moyenne et l'écart-type restent dans le tableau ; la figure montre la médiane, moins
+sensible aux valeurs isolées (démarrage, pic ponctuel).
 Les valeurs de ce fichier sont [M] (émulateur) ; celles du Wokwi (lat_ms, inf_us de
 edge/metriques) sont [I] et doivent être ajoutées avec source = 'wokwi'.
 """
@@ -32,12 +34,16 @@ def main():
     if (st['n'] < 100).any():
         print("ATTENTION : moins de 100 répétitions pour au moins un scénario (contrat, section 9).")
 
-    em = st[st['source'] == 'emulateur']
+    em = df[df['source'] == 'emulateur']
+    scen = sorted(em['scenario'].unique())
+    data = [em.loc[em['scenario'] == sc, 'lat_ms'].values for sc in scen]
     fig, ax = plt.subplots(figsize=(6, 4))
-    ax.bar(em['scenario'], em['moyenne_ms'], yerr=em['ecart_type_ms'], capsize=5)
+    ax.boxplot(data, showfliers=True)
+    ax.set_xticks(range(1, len(scen) + 1), scen)
+    ax.set_yscale('log')
     ax.set_xlabel('Scénario')
-    ax.set_ylabel('Latence aller-retour [M] (ms)')
-    ax.set_title('Latence par scénario (moyenne ± écart-type)')
+    ax.set_ylabel('Latence aller-retour [M] (ms, échelle log)')
+    ax.set_title('Latence par scénario (médiane, quartiles, valeurs isolées)')
     fig.tight_layout()
     fig.savefig(a.png, dpi=150)
     print('figure :', a.png)

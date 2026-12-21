@@ -1,12 +1,12 @@
 # Déclaration d'usage de l'IA : Khelfa Ahmed Toufik Rayane
-
+ 
 Outil : Claude (Anthropic)
-
+ 
 ## Jalon 1
 - Usage : aide à la préparation du Jalon 1 (recherche de références), configuration Mosquitto de développement.
 - Fichiers concernés : `fog/mosquitto/config/mosquitto.conf`
 - Ce que j'ai vérifié moi-même : le message retained est bien conservé et reçu à la reconnexion d'un client.
-
+ 
 ## Jalon 2 : émulateur Edge et scripts de mesure (26 novembre au 6 décembre 2026)
 - Usage : code écrit par l'IA à partir du brief 04 et du contrat v1.0 : `tools/emulator.py`, `tools/common.py`,
   `rtt_test.py`, `net_volume.py`, `analyse_latence.py`, `seq_gaps.py`, `security_tests.sh`, `tools/requirements.txt`,
@@ -21,7 +21,7 @@ Outil : Claude (Anthropic)
   - [x] émulateur lancé contre le Mosquitto local (docker compose du dépôt), messages reçus par `fog30` avec `mosquitto_sub` ;
   - [ ] chaîne émulateur -> Fog -> Cloud avec `fog/resultats` : à cocher seulement si faite ;
   - [x] retained `edge/commande/mode` repris par l'émulateur.
-
+ 
 ## Jalon 3 : sécurité Mosquitto sous Windows (13 au 18 décembre 2026)
 - Usage : l'IA a écrit `make_passwd.sh`, `gen_certs.sh`, `acl`, `mosquitto.secure.conf` et `security_tests.sh`
   (voir plus haut), puis m'a aidé à diagnostiquer les erreurs Windows et a corrigé les tests 3, 4 et 5.
@@ -43,7 +43,7 @@ Outil : Claude (Anthropic)
     captures d'écran dans `docs/resultats/securite/captures/`.
 - Limites : la différence de code du test 4 entre 05:07 (128) et 08:23 (0) pour le même broker n'est pas expliquée ;
   ce qui est prouvé est que le message n'est pas délivré à `edge30`. Sous Linux et Mac, `make_passwd.sh` et `gen_certs.sh` n'ont pas été lancés.
-
+ 
 ## Jalon 3 : mode sécurisé optionnel et test sur machine propre (19 et 20 décembre 2026)
 - Usage : l'IA a proposé de remettre `mosquitto.conf` en configuration de développement et de lancer la configuration sécurisée
   par un fichier compose supplémentaire (option 1, validée par Malek, avec l'option (a) : le Fog reste sur 1883 avec `fog30`, sans TLS) ;
@@ -58,13 +58,42 @@ Outil : Claude (Anthropic)
   - [x] conflit `.gitignore` résolu à la main lors du merge de `main` (règles `.env.*` gardées, ligne `flows_cred.json` de Sid Ahmed gardée) ;
   - [x] `fog/service/service.py` non modifié (option a) ; mots de passe regénérés avec `make_passwd.sh` (l'ancien mot de passe
     visible dans `capture_1883.pcapng` n'est plus utilisé) ;
-  - [ ] mode sécurisé sur clone neuf : `security_tests.sh` 7 sur 7 : à cocher quand fait ;
-  - [ ] Fog connecté en mode sécurisé (`code Success`) : à cocher quand fait (cause du « Not authorized » : [à compléter]).
-- Limites : TLS non utilisé par le Fog (option a, réseau Docker interne) ; listener 1883 gardé ouvert ; certificat auto-signé.
-
+  - [x] Fog connecté en mode sécurisé le 2026-12-20 (`Connecté à Mosquitto, code Success`, compte `fog30`, port 1883) ;
+    cause du « Not authorized » précédent : `.env` pas à jour après la régénération de `passwd` (corrigé avec
+    `sed -i 's/\r$//' .env.secure` puis `cp .env.secure .env`) ; vérification avec `od -c` : mot de passe reçu par le Fog sans `\r` ;
+  - [x] `security_tests.sh` en mode sécurisé le 2026-12-20, dans mon dossier de travail (pas un clone neuf) sur la branche
+    `feat/khelfa-j3`, à jour de `main` : nouveaux mots de passe créés avec `make_passwd.sh`, certificats existants réutilisés
+    (non regénérés) ; d'abord 3 sur 7 (tests 1 à 4 en échec, connexion anonyme acceptée), puis 7 sur 7 à 13:48
+    (journal `docs/resultats/securite_tests.log`) ;
+  - cause du 3 sur 7, trouvée par moi avec `netstat -ano | findstr :1883` : deux processus écoutaient sur 1883, Docker (`0.0.0.0`)
+    et le service Mosquitto de Windows (`127.0.0.1`, anonyme) ; les tests sur `localhost:1883` visaient ce second broker,
+    les tests 6 et 7 (port 8883, Docker seul) réussissaient ; correction : `net stop mosquitto` ;
+  - avertissements de droits de Mosquitto sur `passwd` et `acl` (« world readable », « owner is not mosquitto ») supprimés avec
+    `chown mosquitto:mosquitto` et `chmod 700` dans le conteneur ; ils n'empêchaient pas le fonctionnement ;
+  - [ ] mode sécurisé sur clone neuf (avec `make_passwd.sh` et `gen_certs.sh` lancés sur ce clone) : non fait.
+- Limites : TLS non utilisé par le Fog (option a, réseau Docker interne) ; listener 1883 gardé ouvert ; certificat auto-signé ;
+  la correction des droits dans le conteneur n'est pas encore intégrée à `make_passwd.sh`.
+ 
 ## Jalon 3 : mesures (20 décembre 2026)
 - Usage : scripts `rtt_test.py`, `net_volume.py`, `analyse_latence.py`, `seq_gaps.py` écrits par l'IA (voir Jalon 2),
-  testés d'abord sur un faux broker par l'IA, puis lancés par moi contre un vrai Mosquitto.
+  testés d'abord sur un faux broker par l'IA, puis lancés par moi contre un vrai Mosquitto. L'IA a aussi remplacé la figure
+  de `analyse_latence.py` (barres moyenne ± écart-type, qui descendaient sous zéro pour S1) par des boîtes à moustaches
+  en échelle log, et m'a aidé à interpréter les résultats et à rédiger les brouillons des sections 4.3 et 6.
+- Configuration des mesures : outils en TLS sur 8883 (`admin30`, `edge30`), Fog en interne sur 1883 (`fog30`),
+  Mosquitto local en mode sécurisé, service Mosquitto de Windows arrêté, tout sur le même PC.
 - Ce que j'ai vérifié moi-même :
-  - [ ] `rtt_test S2 100` contre le Mosquitto local : [nombre de réponses] réponses sur 100, résultats dans `docs/resultats/latence.csv` ;
-  - [ ] `net_volume S2 360` avec le profil normal:300,incendie:60 : résultat dans `docs/resultats/reseau.csv`.
+  - [x] latence `rtt_test` S1, S2, S3, S4 : 100 réponses sur 100 pour chaque scénario (`docs/resultats/latence.csv`,
+    `latence_stats.csv`, `latence.png`) ; médianes 23,38 / 34,84 / 2,46 / 32,64 ms ;
+  - valeurs isolées gardées dans les données : S1, 4 premières mesures entre 524 et 1986 ms (démarrage) ;
+    S2, 101,29 ms (première mesure) et 311,58 ms (seq 1012) ;
+  - [x] volume `net_volume` sur 380 s, profil normal:300,incendie:60 : S1 et S2 360 messages sur 360 (79 158 octets),
+    S3 70 sur 70 (36 mesures + 34 alertes), S4 107 sur 107 (73 mesures + 34 alertes) ; pour S2, un premier essai sur
+    360 s avait compté 344 messages (fenêtre trop courte, l'émulateur ayant démarré après le comptage) ;
+  - [x] alertes QoS 1 : 34 publiées en S3 et 34 en S4, toutes comptées à la réception ;
+  - [x] robustesse T5 (20 messages/s, 60 s, QoS 0) : 1200 reçus sur 1200, 0 perdu (`seq_gaps`) ;
+  - [x] robustesse T2 (arrêt du Fog 20 s) : `fog/statut` passe à `offline` (Last Will), puis `online` 1 s après le redémarrage ;
+    un premier essai avait noté 96 s, qui était la durée de toute la séquence et non le temps de reprise : test refait ;
+  - [x] robustesse T6 (redémarrage de Mosquitto) : mode S2 et version du modèle (retained) reçus immédiatement ; relevé manuel ;
+  - [ ] robustesse T1, T3, T4 et tests REST : à faire avant le 27 décembre ;
+  - [ ] latences Edge [I] du Wokwi (`edge/metriques`) : à fournir par Rabah.
+ 

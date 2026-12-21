@@ -1,1 +1,4 @@
 test,debut,fin,msgs_perdus,temps_reprise_s,observations
+T5,2026-12-20T20:31:47+01:00,2026-12-20T20:32:47+01:00,0,1,"20 msg/s, QoS 0, S2"
+T2,2026-12-20T21:32:42+01:00,2026-12-20T21:33:04+01:00,0,1,"fog/statut offline (Last Will) puis online en 1 s après start ; pas de flux de mesures pendant le test"
+T6,2026-12-20T21:00:00+01:00,2026-12-20T21:00:05+01:00,0,1,"redémarrage mosquitto : retained mode S2 et modele mv=1 reçus immédiatement ; relevé manuel ; pas de flux de mesures pendant le test"

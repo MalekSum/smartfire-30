@@ -28,10 +28,11 @@ Le Fog s'y connecte en interne sur 1883 avec `fog30` (`MQTT_TLS=0`, option (a)) 
 `passwd` et `certs/` ne sont **pas dans Git** : sans eux, Mosquitto ne démarre pas en mode sécurisé.
 
 ```bash
-bash fog/mosquitto/gen_certs.sh                 # certificats TLS (ajoute EXTRA_IP=<ton IP> si connexion par IP)
-winpty bash fog/mosquitto/make_passwd.sh        # Git Bash Windows ; Linux/macOS : bash fog/mosquitto/make_passwd.sh
-                                                # demande les mots de passe de edge30, fog30, admin30
-cp .env.secure.example .env.secure              # puis écrire le mot de passe de fog30 dans MQTT_PASS
+net stop mosquitto                              # Windows, PowerShell administrateur : libère le port 1883 (voir dépannage)
+winpty bash fog/mosquitto/make_passwd.sh        # 1) Git Bash Windows ; Linux/macOS : bash fog/mosquitto/make_passwd.sh
+                                                #    demande les mots de passe de edge30, fog30, admin30
+bash fog/mosquitto/gen_certs.sh                 # 2) certificats TLS (ajoute EXTRA_IP=<ton IP> si connexion par IP)
+cp .env.secure.example .env.secure              # 3) puis écrire le mot de passe de fog30 dans MQTT_PASS
 sed -i 's/\r$//' .env.secure                    # Windows : supprime les fins de ligne CRLF
 cp .env.secure .env
 docker compose -f docker-compose.yml -f docker-compose.secure.yml up -d --build
@@ -105,6 +106,7 @@ python -m tools.emulator --plan normal:300,incendie:60 --mode S2 \
 
 Journal pour les tests de robustesse T1 à T6 :
 `mosquitto_sub -h localhost -u admin30 -P <mdp> -t 'm2i2a/equipe30/#' -F '%I %t %p' > logs/test_t1.log`.
+Pendant les mesures, le service Windows Mosquitto doit rester arrêté (sinon `localhost:1883` peut viser le mauvais broker).
 Pour toute une campagne S1 à S4, garder la **même configuration** (ports, mode du broker) pour que les résultats soient comparables.
 
 ## 6. Tests de sécurité (mode sécurisé)
@@ -126,10 +128,12 @@ Preuves : `docs/resultats/securite_tests.log`, `mosquitto_logs.txt`, `securite/c
 | Symptôme | Solution |
 |---|---|
 | Mosquitto en `Restarting`, log `Unable to open pwfile` | `passwd` absent (lancer `make_passwd.sh`) ou mauvais droits : relancer `make_passwd.sh` (corrige les droits) |
-| Fog : `code Not authorized` | 1) `docker compose exec fog sh -c 'printf "%s" "$MQTT_PASS" \| od -c'` : un `\r` à la fin → `sed -i 's/\r$//' .env` ; 2) `mosquitto_sub -h localhost -u fog30 -P <mdp> -t '#' -W 3` : refus → recréer `passwd` ; puis `docker compose -f docker-compose.yml -f docker-compose.secure.yml up -d --force-recreate mosquitto fog` |
+| `security_tests.sh` : 3 sur 7, tests 1 à 4 en échec (connexion anonyme acceptée) | un **autre Mosquitto** (service Windows) écoute sur `127.0.0.1:1883` et reçoit les connexions `localhost` à la place de Docker. Vérifier : `netstat -ano \| findstr :1883` (deux processus = problème). Solution : `net stop mosquitto` (PowerShell administrateur), puis relancer les tests |
+| Avertissements `passwd ... world readable` / `owner is not mosquitto` | sans effet aujourd'hui (futures versions de Mosquitto). Pour les supprimer : `MSYS_NO_PATHCONV=1 docker compose -f docker-compose.yml -f docker-compose.secure.yml exec -u root mosquitto sh -c "chown mosquitto:mosquitto /mosquitto/config/passwd /mosquitto/config/acl && chmod 700 /mosquitto/config/passwd /mosquitto/config/acl"` puis `up -d --force-recreate mosquitto fog` |
+| Fog : `code Not authorized` | 0) après un nouveau `make_passwd.sh`, mettre le **nouveau** mot de passe de fog30 dans `.env.secure`, puis `cp .env.secure .env` ; 1) `docker compose exec fog sh -c 'printf "%s" "$MQTT_PASS" \| od -c'` : un `\r` à la fin → `sed -i 's/\r$//' .env` ; 2) `mosquitto_sub -h localhost -u fog30 -P <mdp> -t '#' -W 3` : refus → recréer `passwd` ; puis `docker compose -f docker-compose.yml -f docker-compose.secure.yml up -d --force-recreate mosquitto fog` |
 | `rtt_test` : 0 réponse | le Fog n'est pas sur le même broker : vérifier `MQTT_HOST` dans `.env` et `docker compose logs fog` |
 | `the input device is not a TTY` | préfixer par `winpty` |
 | Chemins réécrits en `C:/Program Files/Git/...` | `export MSYS_NO_PATHCONV=1` |
-| Port 1883 déjà utilisé | arrêter le service Windows Mosquitto : `net stop mosquitto` (PowerShell administrateur) |
+| Port 1883 déjà utilisé | arrêter le service Windows Mosquitto : `net stop mosquitto` (PowerShell administrateur) ; pour qu'il ne redémarre pas au prochain démarrage du PC : `Set-Service mosquitto -StartupType Manual` |
 | `$'\r': command not found` | `sed -i 's/\r$//' fichier.sh` |
 | Avertissement de version scikit-learn | installer les versions figées : `pip install -r ia/requirements.txt` |
