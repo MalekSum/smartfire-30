@@ -1,0 +1,5 @@
+scenario,f1_incendie_moy,f1_incendie_std,fausses_alarmes_moy,fausses_alarmes_std,delai_detection_s,latence_mediane_ms,latence_p95_ms,octets_par_min,mah_par_jour
+S1,0.963,0.0249,0.0093,0.0105,2.1608,23.38,48.85,12499.0,1154.4
+S2,0.9679,0.0257,0.0073,0.0095,1.9924,34.84,38.3,12499.0,1154.4
+S3,0.9708,0.0232,0.0049,0.0034,2.2337,2.46,4.41,1845.0,976.8
+S4,0.9679,0.0257,0.0073,0.0095,1.9924,32.64,37.28,3127.0,979.44
