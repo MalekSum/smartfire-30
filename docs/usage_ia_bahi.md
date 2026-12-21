@@ -30,6 +30,7 @@ Claude (Anthropic), assistant conversationnel utilisé via l'interface web, en p
 | `ia/external_check.py`, `docs/resultats/external_check.csv` | contrôle indicatif sur le jeu Mendeley Industrial Hall (AUC de t, h, pente) | code proposé, résultats produits par mon exécution [I] ; licence CC BY 4.0 |
 | `ia/derive_compare_runs.py`, `ia/mesure_rechargement_fog.py`, `docs/resultats/jalon3_preuves_ia.md` | démo de dérive en ligne et mesure du rechargement du Fog | code proposé, résultats produits par mon exécution [M] |
 | `ia/scenarios_qualite.py`, `docs/resultats/scenarios_qualite.csv` | qualité par scénario S1 à S4 (5 graines, jeu de test) | code proposé, résultats produits par mon exécution [M] |
+| `ia/scenarios_agregation.py` | Fusionne qualite, latence, reseau et energie de S1 a S4 | `python -m ia.scenarios_agregation` | `docs/resultats/scenarios_synthese.csv` et `.png` |
 | `ia/nettoyage.py`, `ia/README.md` | nettoyage du Jalon 2 et description du volet IA | code et rédaction proposés |
 | `docs/usage_ia_bahi.md` | cette déclaration | rédaction proposée |
 
