@@ -1,0 +1,137 @@
+SmartFire-30 Edge — Preuve de reprise après coupure réseau (Recovery Test)
+Environnement : Wokwi, ESP32 Dev Module, Arduino-ESP32 core 4.0.0 (test fonctionnel temporaire : Wi-Fi différé de 15 s puis réactivé sans redémarrage), mode S4, calibration MQ-2 activée.
+Résumé observé :
+- Hors ligne (t = 0 à 18 s, wifi=6/0, mqtt=0) : alarme locale activée à seq=1, mise en file qAlert=1 et qOut = 4 -> 9 -> 14 -> 19.
+- Reconnexion (t = 15 s activation Wi-Fi, IP=10.10.0.2, [MQTT] connected, SUBACK x3, PUBACK online).
+- En attente NTP (seq=21–32) : l'alerte reste conservée dans qAlert=1 ("[MQTT] alert waiting for NTP; kept in qAlert") ; qOut se vide (19 -> 0) car le contrat exige un ts epoch valide.
+- Après synchro NTP (seq=33, ts=1797861605) : envoi automatique de l'alerte, qAlert = 1 -> 0, "[MQTT] broker acknowledged edge/alerte (QoS1 PUBACK)".
+
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:1156
+load:0x40078000,len:11456
+ho 0 tail 12 room 4
+load:0x40080400,len:2972
+entry 0x400805dc
+Model: model.h, mv=1
+Arduino-ESP32 core 4.0.0
+[WiFi] connecting to Wokwi-GUEST ...
+[TIMING] periods: COM=10 ms INFER=100 ms ACQ=1000 ms; observations=100
+[METRICS] METRICS_EVERY=10 (1 Hz acquisition; normal=10, measurement campaign=1)
+[SCHED] RM priorities on core 1: COM=3, INFER=2, ACQ=1
+SmartFire Edge FINAL metrics+RTT v2: taskAcq / taskInfer / taskCom started
+[ACQ] seq=0 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":0,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=1 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[ALARM] ACTIVATED source=edge seq=1 (class 2 x 2)
+[ALARM] state=ON fireStreak=2 clearStreak=0
+[JSON] {"id":"edge30-wokwi","seq":1,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=2 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":2,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=3 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":3,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[WiFi] not connected, status=6
+[COM] wifi=6 mqtt=0 onlinePUBACK=0 modeSUBACK=0 fogSUBACK=0 modelSUBACK=0 heap=198056 qOut=4 qFog=0 qAlert=1 time=3 alarm=1 fireStreak=4 clearStreak=0 stackMinFreeUnits acq=1820 infer=3928 com=5484 mutexHoldMax=0 us CmaxObservedUs acq=0(0) infer=0(0) com=0(0)
+[ACQ] seq=4 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":4,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=5 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":5,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=6 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":6,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=7 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":7,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=8 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":8,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[WiFi] not connected, status=6
+[COM] wifi=6 mqtt=0 onlinePUBACK=0 modeSUBACK=0 fogSUBACK=0 modelSUBACK=0 heap=198056 qOut=9 qFog=0 qAlert=1 time=8 alarm=1 fireStreak=9 clearStreak=0 stackMinFreeUnits acq=1820 infer=3912 com=5484 mutexHoldMax=0 us CmaxObservedUs acq=0(0) infer=0(0) com=0(0)
+[ACQ] seq=9 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":9,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=10 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":10,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=11 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":11,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=12 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":12,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=13 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":13,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[WiFi] not connected, status=6
+[COM] wifi=6 mqtt=0 onlinePUBACK=0 modeSUBACK=0 fogSUBACK=0 modelSUBACK=0 heap=198056 qOut=14 qFog=0 qAlert=1 time=13 alarm=1 fireStreak=14 clearStreak=0 stackMinFreeUnits acq=1820 infer=3912 com=5484 mutexHoldMax=0 us CmaxObservedUs acq=0(0) infer=0(0) com=0(0)
+[ACQ] seq=14 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":14,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=15 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":15,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[TEST] Enabling WiFi after 15s offline...
+[ACQ] seq=16 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":16,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=17 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":17,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=18 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":18,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[WiFi] not connected, status=0
+[COM] wifi=0 mqtt=0 onlinePUBACK=0 modeSUBACK=0 fogSUBACK=0 modelSUBACK=0 heap=197188 qOut=19 qFog=0 qAlert=1 time=18 alarm=1 fireStreak=19 clearStreak=0 stackMinFreeUnits acq=1820 infer=3912 com=5484 mutexHoldMax=0 us CmaxObservedUs acq=0(0) infer=0(0) com=0(0)
+[WiFi] connected, IP=10.10.0.2
+[MQTT] broker: mqtt://broker.emqx.io:1883
+[MQTT] client started; waiting for MQTT_EVENT_CONNECTED
+[ACQ] seq=19 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":19,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=20 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":20,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=21 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[MQTT] connected
+[MQTT] subscribe edge/commande/mode QoS1 id=61622
+[MQTT] subscribe fog/resultats QoS1 id=17826
+[MQTT] subscribe edge/commande/modele QoS1 id=21053
+[MQTT] status online queued QoS1 retain=1 id=36407
+[MQTT] alert waiting for NTP; kept in qAlert
+[MQTT] NTP not ready: sample not published (contract requires epoch ts)
+[JSON] {"id":"edge30-wokwi","seq":21,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=22 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":22,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=23 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":23,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[MQTT] edge/commande/mode subscription acknowledged
+[COM] wifi=3 mqtt=1 onlinePUBACK=0 modeSUBACK=1 fogSUBACK=0 modelSUBACK=0 heap=183120 qOut=0 qFog=0 qAlert=1 time=23 alarm=1 fireStreak=24 clearStreak=0 stackMinFreeUnits acq=1820 infer=3896 com=5484 mutexHoldMax=0 us CmaxObservedUs acq=0(0) infer=0(0) com=0(0)
+[MQTT] fog/resultats subscription acknowledged
+[MQTT] edge/commande/modele subscription acknowledged
+[MQTT] broker acknowledged edge/statut online (QoS1 PUBACK)
+[ACQ] seq=24 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":24,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=25 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":25,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=26 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":26,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=27 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":27,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=28 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":28,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[COM] wifi=3 mqtt=1 onlinePUBACK=1 modeSUBACK=1 fogSUBACK=1 modelSUBACK=1 heap=186904 qOut=0 qFog=0 qAlert=1 time=28 alarm=1 fireStreak=29 clearStreak=0 stackMinFreeUnits acq=1820 infer=3896 com=5484 mutexHoldMax=0 us CmaxObservedUs acq=0(0) infer=0(0) com=0(0)
+[TIMING] steady-state C collection enabled after 5 s stable MQTT
+[ACQ] seq=29 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":29,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=30 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":30,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=31 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":31,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=32 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=0 edges=0
+[JSON] {"id":"edge30-wokwi","seq":32,"ts":0,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=33 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=1797861605 edges=0
+[JSON] {"id":"edge30-wokwi","seq":33,"ts":1797861605,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[COM] wifi=3 mqtt=1 onlinePUBACK=1 modeSUBACK=1 fogSUBACK=1 modelSUBACK=1 heap=186476 qOut=0 qFog=0 qAlert=0 time=1797861605 alarm=1 fireStreak=34 clearStreak=0 stackMinFreeUnits acq=1820 infer=3896 com=5484 mutexHoldMax=11 us CmaxObservedUs acq=6187(5) infer=435(5) com=3244(451)
+[MQTT] broker acknowledged edge/alerte (QoS1 PUBACK)
+[ACQ] seq=34 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=1797861606 edges=0
+[JSON] {"id":"edge30-wokwi","seq":34,"ts":1797861606,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=35 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=1797861607 edges=0
+[JSON] {"id":"edge30-wokwi","seq":35,"ts":1797861607,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=36 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=1797861608 edges=0
+[JSON] {"id":"edge30-wokwi","seq":36,"ts":1797861608,"mode":"S4","t":24.9,"h":40,"gaz":3628,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=37 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=1797861609 edges=0
+[JSON] {"id":"edge30-wokwi","seq":37,"ts":1797861609,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[ACQ] seq=38 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=1797861610 edges=0
+[JSON] {"id":"edge30-wokwi","seq":38,"ts":1797861610,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":1,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+[COM] wifi=3 mqtt=1 onlinePUBACK=1 modeSUBACK=1 fogSUBACK=1 modelSUBACK=1 heap=185016 qOut=0 qFog=0 qAlert=0 time=1797861610 alarm=1 fireStreak=39 clearStreak=0 stackMinFreeUnits acq=1820 infer=3896 com=5484 mutexHoldMax=11 us CmaxObservedUs acq=6194(10) infer=435(10) com=3244(951)
+[TIMING][C][elapsed] task=COM n=1000 mean=105.62 us C_max_observed=3244 us
+[ACQ] seq=39 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=1) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=1) dt=0.00 ts=1797861611 edges=0

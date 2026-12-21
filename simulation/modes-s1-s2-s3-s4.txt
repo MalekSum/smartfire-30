@@ -1,0 +1,34 @@
+SmartFire-30 Edge — Preuve de changement de scénario (S4 -> S3 -> S2 -> S1 -> S4)
+Environnement : Wokwi, ESP32 Dev Module, core 3.3.12, broker.emqx.io:1883, calibration MQ-2 activée
+Topic de commande : m2i2a/equipe30/edge/commande/mode (retain)
+
+[JSON] {"id":"edge30-wokwi","seq":136,"ts":1797858764,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":0,"dt":0,"valid":1,"y_edge":1,"a_seuil":1,"mv":1}
+[MQTT] mode updated -> S3
+[ACQ] seq=137 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=0) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=0) dt=0.00 ts=1797858765 edges=0
+[ALARM] decision streaks reset: scenario changed
+[ALARM] scenario changed -> S3; decision streaks reset
+[JSON] {"id":"edge30-wokwi","seq":137,"ts":1797858765,"mode":"S3","t":24.9,"h":40,"gaz":3616,"flame":0,"dt":0,"valid":1,"y_edge":1,"a_seuil":1,"mv":1}
+[ACQ] seq=138 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=0) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=0) dt=0.00 ts=1797858766 edges=0
+[JSON] {"id":"edge30-wokwi","seq":138,"ts":1797858766,"mode":"S3","t":24.9,"h":40,"gaz":3616,"flame":0,"dt":0,"valid":1,"y_edge":1,"a_seuil":1,"mv":1}
+[JSON] {"id":"edge30-wokwi","seq":178,"ts":1797858806,"mode":"S3","t":24.9,"h":40,"gaz":3616,"flame":0,"dt":0,"valid":1,"y_edge":1,"a_seuil":1,"mv":1}
+[MQTT] mode updated -> S2
+[COM] wifi=3 mqtt=1 onlinePUBACK=1 modeSUBACK=1 fogSUBACK=1 modelSUBACK=1 heap=181000 qOut=0 qFog=0 qAlert=0 time=1797858806 alarm=0 fireStreak=0 clearStreak=10 stackMinFreeUnits acq=1800 infer=3468 com=5612 mutexHoldMax=12 us CmaxObservedUs acq=8279(100) infer=653(100) com=1395(1000)
+[ACQ] seq=179 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=0) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=0) dt=0.00 ts=1797858807 edges=0
+[ALARM] decision streaks reset: scenario changed
+[ALARM] scenario changed -> S2; decision streaks reset
+[JSON] {"id":"edge30-wokwi","seq":179,"ts":1797858807,"mode":"S2","t":24.9,"h":40,"gaz":3616,"flame":0,"dt":0,"valid":1,"y_edge":-1,"a_seuil":1,"mv":1}
+[JSON] {"id":"edge30-wokwi","seq":198,"ts":1797858826,"mode":"S2","t":24.9,"h":40,"gaz":3616,"flame":0,"dt":0,"valid":1,"y_edge":-1,"a_seuil":1,"mv":1}
+[COM] wifi=3 mqtt=1 onlinePUBACK=1 modeSUBACK=1 fogSUBACK=1 modelSUBACK=1 heap=179364 qOut=0 qFog=0 qAlert=0 time=1797858826 alarm=0 fireStreak=0 clearStreak=0 stackMinFreeUnits acq=1800 infer=3468 com=5612 mutexHoldMax=12 us CmaxObservedUs acq=8279(100) infer=653(100) com=1395(1000)
+[MQTT] mode updated -> S1
+[ACQ] seq=199 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=0) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=0) dt=0.00 ts=1797858827 edges=0
+[ALARM] decision streaks reset: scenario changed
+[ALARM] scenario changed -> S1; decision streaks reset
+[JSON] {"id":"edge30-wokwi","seq":199,"ts":1797858827,"mode":"S1","t":24.9,"h":40,"gaz":3616,"flame":0,"dt":0,"valid":1,"y_edge":-1,"a_seuil":1,"mv":1}
+[JSON] {"id":"edge30-wokwi","seq":211,"ts":1797858839,"mode":"S1","t":24.9,"h":40,"gaz":3616,"flame":0,"dt":0,"valid":1,"y_edge":-1,"a_seuil":1,"mv":1}
+[MQTT] mode updated -> S4
+[ACQ] seq=212 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=0) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=0) dt=0.00 ts=1797858840 edges=0
+[ALARM] decision streaks reset: scenario changed
+[ALARM] scenario changed -> S4; decision streaks reset
+[JSON] {"id":"edge30-wokwi","seq":212,"ts":1797858840,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":0,"dt":0,"valid":1,"y_edge":1,"a_seuil":1,"mv":1}
+[ACQ] seq=213 valid=1 raw(T=24.9 H=40.0 gas_adc=3628 fl=0) filt(T=24.9 H=40.0 gas_adc=3628 gas_model=3616 fl=0) dt=0.00 ts=1797858841 edges=0
+[JSON] {"id":"edge30-wokwi","seq":213,"ts":1797858841,"mode":"S4","t":24.9,"h":40,"gaz":3616,"flame":0,"dt":0,"valid":1,"y_edge":1,"a_seuil":1,"mv":1}
