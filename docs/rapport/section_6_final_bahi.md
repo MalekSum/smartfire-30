@@ -1,60 +1,114 @@
-6. Expérimentations : comparaison des scénarios S1 à S4 (version Bahi, 22 décembre 2026)
+# 6. Expérimentations : comparaison des scénarios S1 à S4
 
-Légende : [M] mesuré, [I] indicatif (temps du simulateur Wokwi), [E] estimé par calcul. Sauf mention, la qualité est la moyenne sur 5 graines (1 à 5) sur le jeu de test.
+Légende : [M] mesuré, [I] indicatif (temps du simulateur Wokwi), [E] estimé par calcul. Sauf mention, la qualité est la moyenne sur 5 graines (1 à 5) sur le jeu de test. La partie réseau (6.3) a été écrite avec Khelfa, l'énergie vient de Rabah.
 
-6.1 Protocole
+## 6.1 Protocole
 
-Quatre scénarios sont comparés. S1 : la décision est prise au Cloud (cloud_hgb). S2 : elle est prise au Fog (fog_rf). S3 : elle est prise à l'Edge (edge_rf), avec une confirmation sur plusieurs mesures consécutives (deux décisions « incendie » de suite). S4 : l'Edge déclenche l'alarme locale, puis le Fog donne la décision finale. En S4, le Fog confirme si sa classe est 2. Une fausse alarme évitée est une alarme du détecteur à seuil que la décision finale n'a pas retenue.
+Quatre scénarios sont comparés. S1 : la décision est prise au Cloud (cloud_hgb). S2 : elle est prise au Fog (fog_rf). S3 : elle est prise à l'Edge (edge_rf), avec une confirmation sur deux décisions « incendie » de suite. S4 : l'Edge déclenche l'alarme locale, puis le Fog donne la décision finale. En S4, le Fog confirme si sa classe est 2. Une fausse alarme évitée est une alarme du détecteur à seuil que la décision finale n'a pas retenue.
 
-Chaque scénario est comparé sur la qualité (F1 incendie, fausses alarmes, délai de détection), la latence, le volume de données, la robustesse, l'énergie et le coût. La qualité vient du script ia/scenarios_qualite.py. La latence et le volume viennent des mesures de Khelfa sur l'émulateur, l'énergie de l'estimation de Rabah, et tout est réuni par ia/scenarios_agregation.py dans docs/resultats/scenarios_synthese.csv.
+Chaque scénario est comparé sur la qualité (F1 incendie, fausses alarmes, délai de détection), la latence, le volume de données, la robustesse, l'énergie et le coût. La qualité vient de `ia/scenarios_qualite.py`. La latence et le volume viennent des mesures de Khelfa sur l'émulateur, l'énergie de l'estimation de Rabah. Le tout est réuni par `ia/scenarios_agregation.py` dans `docs/resultats/scenarios_synthese.csv`.
 
-Un point reste à confirmer avec Malek : la règle de décision finale de S4. Dans mes calculs, la décision finale est celle du Fog seul. Les résultats de qualité de S4 sont donc identiques à ceux de S2 par construction. Si la règle retenue est « l'Edge et le Fog sont tous les deux d'accord », il faudra recalculer cette ligne.
+Un point reste à confirmer avec Malek : la règle de décision finale de S4. Dans mes calculs, la décision finale est celle du Fog seul, donc la qualité de S4 est identique à celle de S2 par construction. Si la règle retenue est « l'Edge et le Fog sont d'accord », cette ligne sera recalculée.
 
-6.2 Résultats de qualité [M]
+## 6.2 Qualité [M]
 
-Scénario | F1 incendie | Fausses alarmes | Délai de détection (s)
-Détecteur à seuil (gaz ≥ 2000) | 0,776 | 0,101 | 21,2
-S1 Cloud | 0,963 ± 0,025 | 0,009 | 2,16
-S2 Fog | 0,968 ± 0,026 | 0,007 | 1,99
-S3 Edge | 0,971 ± 0,023 | 0,005 | 2,23
-S4 hybride (règle Fog seul, à confirmer) | 0,968 ± 0,026 | 0,007 | 1,99
+| Scénario | F1 incendie | Fausses alarmes | Délai de détection (s) |
+|---|---|---|---|
+| Détecteur à seuil (gaz ≥ 2000) | 0,776 | 0,101 | 21,2 |
+| S1 Cloud | 0,963 ± 0,025 | 0,009 | 2,16 |
+| S2 Fog | 0,968 ± 0,026 | 0,007 | 1,99 |
+| S3 Edge | 0,971 ± 0,023 | 0,005 | 2,23 |
+| S4 hybride (Fog seul, à confirmer) | 0,968 ± 0,026 | 0,007 | 1,99 |
 
-Les trois modèles font nettement mieux que le seuil, qui évite pourtant déjà beaucoup de fausses alarmes de la cuisson (le seuil en déclenche 10 %, contre 0,5 à 0,9 % pour les modèles). Entre S1, S2 et S3, les écarts de F1 (0,963 à 0,971) sont plus petits qu'un écart-type (environ 0,025) : on ne peut pas dire qu'un scénario détecte mieux qu'un autre sur ce jeu. En S4, le Fog annule en moyenne 20,5 % (± 12,1) des fausses alarmes de l'Edge et 0,7 % de ses vraies alarmes. Le Fog n'améliore donc pas de façon nette la qualité de l'Edge sur ces données, ce qui est cohérent avec un jeu synthétique facile.
+Les trois modèles sont bien meilleurs que le seuil, qui déclenche de fausses alarmes dans 10 % des cas contre moins de 1 % pour les modèles. Entre S1, S2 et S3, l'écart de F1 (0,963 à 0,971) est plus petit que la variation d'une graine à l'autre (environ 0,025) : ils détectent aussi bien. En S4, le Fog annule en moyenne 20,5 % (± 12,1) des fausses alarmes de l'Edge et 0,7 % de ses vraies alarmes. Il n'apporte donc pas de gain net de qualité sur ces données, ce qui est normal pour un jeu synthétique facile.
 
-6.3 Latence, volume et robustesse
+## 6.3 Latence, volume, énergie et robustesse
 
-Les détails (protocole, tableaux complets, T1 à T6) sont dans la sous-section de Khelfa ci-dessous. Voici ce qui compte pour la comparaison.
+### Synthèse
 
-Latence aller-retour [M], 100 mesures par scénario sur l'émulateur, médiane et 95e centile (la moyenne est gonflée par quelques valeurs de démarrage) :
+Latence aller-retour [M], 100 mesures par scénario sur l'émulateur. On retient la médiane et le 95e centile, car la moyenne est gonflée par quelques valeurs de démarrage.
 
-Scénario | Médiane (ms) | p95 (ms)
-S1 | 23,4 | 48,9
-S2 | 34,8 | 38,3
-S3 (relais MQTT seul) | 2,5 | 4,4
-S4 | 32,6 | 37,3
+| Scénario | Médiane (ms) | p95 (ms) |
+|---|---|---|
+| S1 | 23,4 | 48,9 |
+| S2 | 34,8 | 38,3 |
+| S3 (relais MQTT seul) | 2,5 | 4,4 |
+| S4 | 32,6 | 37,3 |
 
-Pour S3, la décision elle-même est prise sur l'Edge. Sous Wokwi, avec le broker public, elle prend environ 99 ms (médiane 98,9 ms, 99 valeurs) [I]. Les deux chiffres ne se comparent pas : le premier est un aller-retour sur le même PC, le second est un temps du simulateur passant par Internet.
+Pour S3, la décision est prise sur l'Edge. Sous Wokwi, avec le broker public, elle prend environ 99 ms (médiane 98,9 ms, 99 valeurs) [I]. Ce chiffre ne se compare pas aux précédents : c'est un temps du simulateur qui passe par Internet.
 
-Volume de données [M], sur 380 s (300 s normales puis 60 s d'incendie) :
+Volume de données [M], sur 380 s (300 s normales, puis 60 s d'incendie) :
 
-Scénario | Octets par minute | Par rapport à S1
-S1 | 12 499 | référence
-S2 | 12 499 | identique
-S3 | 1 845 | environ 7 fois moins
-S4 | 3 127 | environ 4 fois moins
+| Scénario | Octets par minute | Par rapport à S1 |
+|---|---|---|
+| S1 | 12 499 | référence |
+| S2 | 12 499 | identique |
+| S3 | 1 845 | environ 7 fois moins |
+| S4 | 3 127 | environ 4 fois moins |
 
 Énergie [E] : estimation de la charge de l'ESP32 seul à 3,3 V, d'après la fiche technique (v5.3) et des durées d'émission et de réception supposées (50 et 20 ms). Les capteurs, les LED, le buzzer et le régulateur ne sont pas comptés. S1 et S2 : 1 154 mAh par jour ; S3 : 977 ; S4 : 979. Ce sont des estimations, pas des mesures sur la carte.
 
-Robustesse. Quand le broker est coupé 31 s pendant un incendie en S4 (T1), les 43 mesures périodiques envoyées en QoS 0 sont perdues, mais les 88 alertes envoyées en QoS 1 arrivent toutes, en bloc à la reprise. C'est le comportement voulu par le contrat : une mesure perdue est remplacée une seconde plus tard, une alerte ne doit pas se perdre. Le tampon du Fog évite les pertes entre le Fog et le Cloud (T3), et l'Edge garde son alarme locale hors ligne (T4).
+### 6.3.1 Banc de mesure et protocole (Khelfa)
 
-[Ici : coller la sous-section de Khelfa, docs/rapport/section_6_reseau_khelfa.md, intitulée « Latence, réseau et robustesse », sans répéter les tableaux ci-dessus.]
+Mosquitto 2.1.4 tourne en local en mode sécurisé (Docker Desktop sous Windows), avec le Fog et le Cloud dans Docker, sur le même PC. Le nœud Edge est l'émulateur Python (`tools/emulator.py`), qui publie des messages conformes au contrat. Les outils de mesure se connectent en TLS sur le port 8883, le Fog en interne sur le port 1883. Le service Mosquitto de Windows est arrêté pendant les mesures. La même configuration sert pour les quatre scénarios, pour que les résultats soient comparables. Mesures du 20 décembre 2026.
 
-6.4 Discussion et recommandation provisoire
+Latence (`tools/rtt_test.py`) : un seul processus publie une mesure sur `edge/capteurs` et attend la réponse du même `seq` sur `fog/resultats`, donc il n'y a pas de décalage entre deux horloges. 100 répétitions par scénario, une mesure toutes les 0,5 s. Ce que mesure chaque scénario :
 
-La qualité est équivalente entre les trois couches, donc le choix se fait sur le reste. S3 est le meilleur sur la latence, le volume et l'énergie. Il reste pourtant limité : l'Edge décide seul, sans confirmation d'un modèle plus gros, et un nouveau modèle demande de reflasher le firmware. S1 et S2 coûtent le même volume et la même énergie, et leur latence est plus élevée. S4 garde l'alarme locale de l'Edge (autonomie hors ligne, volume réduit de 75 % par rapport à S1) et ajoute la confirmation du Fog pour un volume 1,7 fois supérieur à S3 et une énergie quasi identique.
+- S1 : Edge, broker, Fog, Cloud (REST), Fog, broker, retour.
+- S2 et S4 : Edge, broker, Fog (décision ou confirmation par le modèle du Fog), broker, retour.
+- S3 : le Fog ne fait que relayer la décision de l'Edge, donc la valeur mesurée est l'aller-retour MQTT seul. La latence de décision de l'Edge est donnée par le firmware (`lat_ms`, `inf_us` [I]).
 
-Si la règle finale de S4 est confirmée et si le coût (Sid Ahmed) ne change pas la conclusion, S4 est le choix le plus défendable : il combine l'autonomie de S3 et la confirmation du Fog, au prix d'un surcoût modeste. Cette recommandation est provisoire, car elle dépend de la règle de S4 et du coût par scénario, qui ne sont pas encore définitifs.
+Volume (`tools/net_volume.py`) : on compte ce que l'Edge envoie (`edge/capteurs`, `edge/alerte`, `edge/statut`), sans l'instrumentation ni les commandes. La taille comptée est la charge utile, plus le topic, plus 4 octets d'en-tête MQTT (approximation). Règle d'émission du contrat : en S1 et S2, chaque mesure ; en S3, un battement toutes les 10 s ; en S4, chaque seconde sauf quand tout va bien (alors toutes les 10 s). Les alertes partent en QoS 1 dès que l'Edge détecte un incendie.
 
-6.5 Limites
+Robustesse : on provoque une panne, puis on compte les messages perdus par les trous dans la suite `seq` (`tools/seq_gaps.py`) ou on observe les statuts et les messages retained. En S3 et S4, les trous voulus par la règle d'émission ne sont pas des pertes. T3 et T4 reprennent les essais de Rabah avec le firmware sous Wokwi.
 
-Les mesures de l'émulateur sont faites sur un seul PC, sans temps de transmission réseau réel. Les temps du Wokwi passent par le broker public et ne se comparent pas à ceux de l'émulateur. L'énergie est une estimation du SoC seul. La qualité vient d'un jeu synthétique facile, et les écarts entre scénarios sont dans la marge d'erreur. La règle finale de S4 est à confirmer. Le rechargement du modèle par le Fog se fait au plus 30 s après la publication, plus le temps de téléchargement (le délai est écrit en dur dans le code). Le coût par scénario n'est pas encore intégré.
+### 6.3.2 Détails des mesures (Khelfa)
+
+Valeurs isolées de latence. En S1, les 4 premières mesures (1986, 1479, 1025 et 524 ms) sont arrivées presque ensemble : effet de démarrage probable, cause non établie. Sans elles, la moyenne passe de 72,01 ms à 22,77 ms. En S2, deux valeurs isolées (101,29 et 311,58 ms) ; sans elles, la moyenne est de 33,70 ms. C'est pourquoi la médiane et le p95 servent à comparer.
+
+Latence de décision de l'Edge [I] (firmware de Rabah sous Wokwi, broker public, capture du 22 décembre 2026). `lat_ms` est le temps entre la fin de l'acquisition et du prétraitement et la fin de la décision ; `inf_us` est la durée de l'appel `clf.predict()` seul. Sur 99 messages en S3 : `lat_ms` entre 90,97 et 99,37 ms, `inf_us` de 61 µs pour tous les messages. L'inférence ne représente donc qu'une toute petite part de `lat_ms`. Le reste vient d'autres étapes (passage entre tâches, attente, confirmation) que le contrat ne détaille pas ; la cause de l'alternance entre deux niveaux (environ 93 et 99 ms) n'est pas établie.
+
+Volume. S1 et S2 donnent le même volume, car l'Edge envoie toutes ses mesures dans les deux cas. S3 et S4 le réduisent, car l'Edge ne publie qu'une mesure toutes les 10 s en situation normale. S4 envoie plus que S3, car il publie chaque seconde dès que l'Edge voit autre chose que « normal ». Aucun message n'est perdu : les 34 alertes QoS 1 de S3 et les 34 de S4 sont toutes arrivées.
+
+Robustesse [M] sauf mention :
+
+| Test | Action | Résultat | Messages perdus | Reprise |
+|---|---|---|---|---|
+| T1 | broker arrêté 31 s pendant un incendie (S4), émulateur | mesures QoS 0 perdues ; alertes QoS 1 gardées puis livrées en bloc | 43 mesures ; 0 alerte (88 sur 88) | 13 s après le redémarrage du broker |
+| T2 | Fog arrêté 20 s | `fog/statut` passe à offline (Last Will), puis online | 0 (pas de flux) | 1 s |
+| T3 | Cloud arrêté 31 s (S4), Wokwi, broker public | le Fog garde les mesures en tampon et les renvoie | 0 : 21 vues sur le broker, 21 en base | toutes dans la même seconde au retour |
+| T3 | Cloud arrêté (S1), Wokwi | le Fog publie `y_fog = -1` au lieu de se taire | non compté | non mesuré |
+| T4 | coupure Wi-Fi de 15 s de l'Edge, Wokwi [I] | alarme locale hors ligne ; alerte gardée puis acquittée (QoS 1) après la synchro NTP | 0 alerte ; 33 mesures non publiées | environ 18 s [I] |
+| T5 | 20 messages par seconde pendant 60 s (S2, QoS 0) | 1200 reçus sur 1200 | 0 | interruption maximale 1 s |
+| T6 | redémarrage de Mosquitto | mode S2 et version du modèle (retained) reçus tout de suite | 0 (pas de flux) | immédiate |
+
+T1 en détail : broker arrêté de 07:50:56 à 07:51:27 le 22 décembre 2026. L'émulateur a tenté 95 publications, 52 ont été reçues, et les 43 manquantes sont exactement celles de la coupure. Les 44 alertes de la coupure sont arrivées toutes à 07:51:40, avec jusqu'à 43 s de retard. T4 en détail (vérifié par Rabah dans `smartfire_edge.ino`) : une mesure sans horodatage valide (`ts = 0`, NTP pas encore synchronisé) est retirée de la file sans être publiée, car le contrat exige un `ts` valide. Les 19 mesures en file pendant la coupure et les 14 produites avant la synchro NTP sont donc perdues, tandis que l'alerte est gardée en tête de file puis acquittée.
+
+Pour comparaison, sur le broker public, la base Wokwi du 19 décembre montre 29 mesures manquantes sur 429 en QoS 0 (observation de Rabah, cause non établie) : la perte en QoS 0 dépend du réseau.
+
+Deux essais ont été refaits après une première interprétation erronée : T1 (trous de `seq` voulus par S4 comptés à tort comme pertes) et T2 (96 s notées au lieu du vrai temps de reprise).
+
+## 6.4 Discussion et recommandation provisoire
+
+Qualité. Les trois couches détectent aussi bien, donc le choix se fait sur le reste.
+
+Latence. Sur ce banc, tout tourne sur le même PC, donc il n'y a pas de temps de transmission réseau : les écarts viennent du traitement de chaque couche. S1 (23,4 ms) paraît plus rapide que S2 (34,8 ms). Une hypothèse est un calcul plus long pour le modèle du Fog, mais cela n'est pas mesuré à part, et dans un vrai déploiement S1 ajouterait le trajet Internet vers le Cloud. S3 est le plus rapide (2,5 ms), car le Fog ne calcule rien, et S4 est proche de S2, car le Fog confirme avec le même modèle.
+
+Volume et énergie. S3 et S4 divisent le volume par environ 7 et 4 par rapport à S1 tout en gardant les alertes, et consomment moins (977 et 979 contre 1 154 mAh par jour [E]). C'est l'argument principal en faveur du traitement à l'Edge.
+
+Robustesse. En T1, toutes les mesures périodiques (QoS 0) sont perdues pendant la coupure du broker, mais toutes les alertes (QoS 1) arrivent, avec un retard égal à la coupure plus la reconnexion. C'est voulu par le contrat : une mesure perdue est remplacée une seconde plus tard, une alerte ne doit pas se perdre. Le tampon du Fog (T3) évite les pertes entre Fog et Cloud, et l'Edge garde son alarme locale et son alerte hors ligne (T4).
+
+Recommandation provisoire. S3 est le meilleur sur la latence, le volume et l'énergie, mais l'Edge y décide seul, sans avis d'un modèle plus gros. S4 garde l'alarme locale de l'Edge (autonomie hors ligne, volume réduit de 75 % par rapport à S1) et ajoute la confirmation du Fog, pour un volume 1,7 fois supérieur à S3 et une énergie quasi identique. Si la règle finale de S4 est confirmée et si le coût par scénario ne change pas la conclusion, S4 est le choix le plus défendable. Cette recommandation est provisoire : elle dépend de la règle de S4 et du coût, qui ne sont pas encore définitifs.
+
+## 6.5 Limites
+
+- Les mesures de l'émulateur sont faites sur un seul PC (broker, Fog, Cloud et outils ensemble) : elles ne comprennent pas le temps de transmission d'un vrai réseau Wi-Fi ou Internet.
+- Les temps de Wokwi passent par le broker public et ne se comparent pas à ceux de l'émulateur. Ils sont présentés à part [I]. La latence de l'Edge est sur 99 valeurs en S3 (au lieu de 100), avec une cadence de métriques mise à 1 pour la capture.
+- T3 et T4 viennent de Wokwi (broker public), T1, T2, T5 et T6 de l'émulateur sur le broker local sécurisé : les deux bancs ne sont pas identiques. L'émulateur n'a ni file locale ni alarme physique.
+- La taille des messages ajoute une estimation de 4 octets d'en-tête MQTT, sans les en-têtes TCP et TLS.
+- Une seule série de 100 mesures par scénario, non répétée à d'autres moments.
+- L'énergie est une estimation de l'ESP32 seul, avec des durées supposées.
+- La qualité vient d'un jeu synthétique facile, et les écarts entre scénarios sont dans la marge d'erreur.
+- La règle finale de S4 est à confirmer.
+- Le rechargement du modèle par le Fog se fait au plus 30 s après la publication, plus le temps de téléchargement (délai écrit en dur dans le code).
+- Le coût par scénario n'est pas encore intégré.
