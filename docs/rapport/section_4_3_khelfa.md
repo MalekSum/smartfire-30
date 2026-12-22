@@ -1,4 +1,4 @@
-# 4.3 Communication et sécurité (brouillon, Khelfa, mis à jour le 20 décembre 2026)
+# 4.3 Communication et sécurité (brouillon, Khelfa, mis à jour le 22 décembre 2026)
  
 ## 4.3.1 Protocoles et organisation des échanges
  
@@ -40,10 +40,21 @@ du maximum normal du contrat (800) : la classe « normal » était inatteignable
 à deux points, avec des constantes (843 → 383, 4041 → 4095), avant la prédiction ; le gaz publié par le Wokwi est donc
 étalonné. Les messages de l'émulateur sont déjà à l'échelle du contrat et ne sont pas concernés.
  
-**Interface REST.** Les routes du Cloud (Sid Ahmed) sont décrites en 4.x. Tests prévus : lecture de `/api/stats` et
-`/api/health`, `POST /api/infer` avec une mesure, refus d'une écriture sans en-tête `X-API-Key` (401), collection
-Postman dans `tools/postman/` [À COMPLÉTER : résultats].
- 
+**Interface REST.** Le Fog écrit dans le Cloud par `POST /api/mesures` et lui demande une décision en S1 par
+`POST /api/infer` ; il récupère le modèle par `GET /api/modele/version` et `/api/modele/latest`. Les écritures et
+l'inférence exigent l'en-tête `X-API-Key` dès qu'une clé `CLOUD_API_KEY` est définie dans le `.env` (lu par le Cloud et
+par le Fog). Tests du 22 décembre 2026, mode sécurisé, clé définie [M] (`docs/resultats/rest_tests.txt`, capture
+`docs/resultats/securite/captures/13_swagger_api.png`) :
+
+| N° | Requête | Attendu | Obtenu |
+|---|---|---|---|
+| 1 | `GET /api/health` | service en ligne | `{"ok": true}` |
+| 2 | `GET /api/stats` avec clé | statistiques | total, alertes, désaccords Edge/Fog |
+| 3 | `POST /api/infer` avec clé (mesure d'incendie) | classe 2 | `{"y": 2, "mv": 2}` |
+| 4 | `POST /api/mesures` sans clé | refus | HTTP 401 |
+| 5 | `POST /api/infer` sans clé | refus | HTTP 401 |
+| 6 | écritures du Fog avec la clé (10 mesures de l'émulateur) | acceptées | 10 réponses HTTP 200 |
+
 ## 4.3.2 Deux modes de fonctionnement du broker
  
 | | Mode par défaut | Mode sécurisé |
@@ -103,4 +114,5 @@ Docker (constaté avec `netstat`). Après l'arrêt de ce service, les 7 tests on
 - La capture du port 1883 montre un ancien mot de passe en clair : ce mot de passe n'est plus utilisé.
 - Les outils de mesure et de test ont d'abord été vérifiés sur un faux broker en mémoire, puis exécutés contre un vrai
   Mosquitto.
- 
+- L'API du Cloud est en HTTP (port 8000) : la clé `X-API-Key` passe en clair sur le réseau ; une seule clé partagée
+  par le Fog et les outils ; sans clé définie (mode par défaut), l'API accepte toute écriture.

@@ -1,0 +1,22 @@
+1) GET /api/health :
+{"ok":true}
+2) GET /api/stats (avec clé) :
+{"total":3435,"alertes":827,"fausses_alarmes_evitees":0,"desaccords_edge_fog":18,"derniere_reception":1797922433}
+3) POST /api/infer (avec clé) :
+{"y":2,"mv":2}
+4) POST /api/mesures sans clé :
+HTTP 401
+5) POST /api/infer sans clé :
+HTTP 401
+6) Fog -> POST /api/mesures avec clé (10 mesures de l'émulateur, S2) :
+cloud-1  | INFO:     172.21.0.1:35154 - "POST /api/mesures HTTP/1.1" 401 Unauthorized
+cloud-1  | INFO:     172.21.0.4:32978 - "POST /api/mesures HTTP/1.1" 200 OK
+cloud-1  | INFO:     172.21.0.4:32982 - "POST /api/mesures HTTP/1.1" 200 OK
+cloud-1  | INFO:     172.21.0.4:32988 - "POST /api/mesures HTTP/1.1" 200 OK
+cloud-1  | INFO:     172.21.0.4:32990 - "POST /api/mesures HTTP/1.1" 200 OK
+cloud-1  | INFO:     172.21.0.4:33006 - "POST /api/mesures HTTP/1.1" 200 OK
+cloud-1  | INFO:     172.21.0.4:33020 - "POST /api/mesures HTTP/1.1" 200 OK
+cloud-1  | INFO:     172.21.0.4:33024 - "POST /api/mesures HTTP/1.1" 200 OK
+cloud-1  | INFO:     172.21.0.4:33028 - "POST /api/mesures HTTP/1.1" 200 OK
+cloud-1  | INFO:     172.21.0.4:33044 - "POST /api/mesures HTTP/1.1" 200 OK
+cloud-1  | INFO:     172.21.0.4:33054 - "POST /api/mesures HTTP/1.1" 200 OK

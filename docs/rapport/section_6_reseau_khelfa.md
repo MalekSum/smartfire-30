@@ -1,4 +1,4 @@
-# 6. Expérimentations : latence, réseau et robustesse (brouillon, Khelfa, mis à jour le 20 décembre 2026)
+# 6. Expérimentations : latence, réseau et robustesse (brouillon, Khelfa, mis à jour le 22 décembre 2026)
  
 Partie réseau de la section 6, à intégrer par Bahi avec la qualité des modèles, l'énergie (Rabah) et le coût (Sid Ahmed).
 Étiquettes : [M] mesuré, [I] indicatif (temps du simulateur Wokwi), [E] estimé par calcul.
@@ -28,7 +28,11 @@ Règle d'émission du contrat : en S1 et S2, chaque mesure ; en S3, un battement
 sauf quand tout va bien (alors toutes les 10 s) ; les alertes partent en QoS 1 dès que l'Edge détecte un incendie (S3, S4).
  
 **Robustesse** : on provoque une panne et on compte les messages perdus par les trous dans la suite `seq`
-(`tools/seq_gaps.py`) ou on observe les statuts et messages retained.
+(`tools/seq_gaps.py`) ou on observe les statuts et messages retained. En S3 et S4, les trous de `seq` voulus par la
+règle d'émission (une mesure toutes les 10 s quand `y_edge = 0`) ne sont pas des pertes : seuls comptent les numéros
+manquants pendant l'émission continue. Pour T1, l'abonné de journalisation se reconnecte en boucle avec une session
+persistante (QoS 1), afin d'enregistrer aussi ce qui arrive après le redémarrage du broker. T3 et T4 reprennent les
+essais faits par Rabah avec le firmware sous Wokwi (fichiers de `simulation/`).
  
 ## 6.x.2 Résultats
  
@@ -75,12 +79,23 @@ La médiane et le p95 sont donc les valeurs à retenir pour comparer les scénar
  
 | Test | Action | Résultat | Messages perdus | Reprise |
 |---|---|---|---|---|
-| T1 | arrêt du broker 30 s en incendie (S4 puis S1) | [À COMPLÉTER] | | |
-| T2 | arrêt du Fog 20 s | `fog/statut` passe à `offline` (Last Will), puis `online` | 0 (pas de flux de mesures) | 1 s après le redémarrage |
-| T3 | arrêt du Cloud | [À COMPLÉTER] | | |
-| T4 | coupure de l'Edge | [À COMPLÉTER] | | |
-| T5 | charge à 20 messages/s pendant 60 s (S2, QoS 0) | 1200 reçus sur 1200 | 0 | plus longue interruption 1 s |
-| T6 | redémarrage de Mosquitto | mode S2 et version du modèle (retained) reçus immédiatement | 0 (pas de flux de mesures) | immédiate (relevé manuel) |
+| T1 | arrêt du broker 31 s pendant un incendie (S4), émulateur [M] | mesures QoS 0 envoyées pendant la coupure perdues ; alertes QoS 1 gardées par le client puis livrées en bloc | 43 mesures (seq 39 à 81) ; 0 alerte (88 sur 88) | 13 s après le redémarrage du broker |
+| T2 | arrêt du Fog 20 s [M] | `fog/statut` passe à `offline` (Last Will), puis `online` | 0 (pas de flux de mesures) | 1 s après le redémarrage |
+| T3 | arrêt du Cloud 31 s (S4), Wokwi et broker public [M] | le Fog garde les mesures en tampon et les renvoie au retour du Cloud | 0 : 21 seq vus sur le broker, 21 en base (essai v2 : 25 sur 25) | toutes arrivées dans la même seconde après le retour |
+| T3 | arrêt du Cloud (S1), Wokwi | le Fog publie `y_fog = -1` au lieu de se taire, puis reprend avec `src: cloud` | non compté | non mesuré |
+| T4 | coupure Wi-Fi de 15 s de l'Edge, sans redémarrage, Wokwi [I] | alarme locale activée hors ligne ; alerte gardée dans `qAlert` puis acquittée (PUBACK, QoS 1) après la synchro NTP ; `qOut` se vide tant que NTP n'est pas prêt | 0 alerte | alerte acquittée environ 18 s après le retour du Wi-Fi [I] |
+| T5 | charge à 20 messages/s pendant 60 s (S2, QoS 0) [M] | 1200 reçus sur 1200 | 0 | plus longue interruption 1 s |
+| T6 | redémarrage de Mosquitto [M] | mode S2 et version du modèle (retained) reçus immédiatement | 0 (pas de flux de mesures) | immédiate (relevé manuel) |
+ 
+Sources : `docs/resultats/robustesse.csv` ; T1 : journal `logs/test_t1.log` (non versionné) ; T3 :
+`simulation/test_buffer_cloud_s4_r1.txt`, `test_buffer_cloud_s4_v2.txt`, `scenarios_S1_cloud_coupe.txt`,
+`scenarios_S1_cloud_retour.txt` ; T4 : `simulation/recovery-test.txt`, `mode-degrade-offline.txt` (essais de Rabah).
+ 
+T1 en détail : broker arrêté de 07:50:56 à 07:51:27 le 22 décembre 2026. L'émulateur a tenté 95 publications de mesures
+(son compteur inclut celles faites pendant la coupure) ; 52 ont été reçues, les 43 manquantes sont exactement celles de
+la coupure. Les 44 alertes de la coupure (seq 38 à 81) sont arrivées toutes à 07:51:40, avec jusqu'à 43 s de retard.
+Un premier essai avait été mal interprété (trous de `seq` voulus par S4 comptés comme pertes, et abonné arrêté avec le
+broker) : il a été refait.
  
 Pour T2, un premier essai avait noté 96 s : c'était la durée de toute la séquence (arrêt, attente, redémarrage) et non
 le temps de reprise ; le test a été refait en notant l'heure du redémarrage.
@@ -96,9 +111,17 @@ le temps de reprise ; le test a été refait en notant l'heure du redémarrage.
   sur l'Edge.
 - **Bande passante.** S3 et S4 divisent le volume par environ 7 et 4 par rapport à S1, en gardant toutes les alertes :
   c'est l'argument principal en faveur du traitement à l'Edge.
-- **Robustesse.** Aucun message perdu à 20 messages par seconde en local ; le Last Will et les messages retained jouent
-  leur rôle lors d'un arrêt du Fog ou d'un redémarrage du broker. Les tests de coupure plus longs (T1, T3, T4) restent à faire.
-- [À COMPLÉTER : lien avec la recommandation de placement (S4) après T1, T3, T4 et les mesures Wokwi.]
+- **Robustesse.** La différence entre QoS 0 et QoS 1 se voit nettement en T1 : pendant une coupure du broker, toutes
+  les mesures périodiques (QoS 0) sont perdues, alors que toutes les alertes (QoS 1) arrivent, avec un retard égal à la
+  durée de la coupure plus la reconnexion (13 s ici). C'est le comportement voulu par le contrat : la mesure perdue est
+  remplacée une seconde plus tard, l'alerte ne doit pas se perdre. Le tampon du Fog (T3) évite les pertes entre Fog et
+  Cloud ; l'Edge garde son alarme locale et son alerte hors ligne (T4) ; le Last Will et les messages retained jouent
+  leur rôle lors d'un arrêt du Fog ou d'un redémarrage du broker (T2, T6). Aucun message perdu à 20 messages par seconde
+  en local (T5), alors que sur le broker public, la base Wokwi du 19 décembre montre 29 mesures manquantes sur 429 en
+  QoS 0 (observation de Rabah, cause non établie) : la perte en QoS 0 dépend du réseau.
+- **Placement.** Ces résultats vont dans le sens du scénario S4 : l'Edge décide et alarme seul (latence minimale,
+  autonomie hors ligne, volume réduit de 75 %), et le Fog confirme et garde les données en tampon. [À COMPLÉTER après la
+  décision de Malek sur la règle finale de S4 et les mesures Wokwi.]
  
 ## Limites de la simulation (partie réseau)
  
@@ -112,4 +135,8 @@ le temps de reprise ; le test a été refait en notant l'heure du redémarrage.
 - Les horloges de Docker (WSL) et de Windows peuvent être décalées d'environ une minute, ce qui gêne la comparaison des
   horodatages entre journaux (sans effet sur la latence, mesurée par une seule horloge).
 - Une seule série de 100 mesures par scénario ; les essais n'ont pas été répétés à d'autres moments.
+- L'émulateur n'a ni file locale ni alarme physique : la file d'attente et l'alarme hors ligne de l'Edge (T4) sont
+  prouvées avec le firmware sous Wokwi, avec le broker public et la vitesse variable du simulateur [I].
+- T3 a été fait sous Wokwi avec le broker public, T1, T2, T5 et T6 avec l'émulateur sur le broker local sécurisé :
+  les deux bancs ne sont pas identiques.
  
