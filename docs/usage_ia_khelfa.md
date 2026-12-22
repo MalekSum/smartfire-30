@@ -19,7 +19,8 @@ Outil : Claude (Anthropic)
 - Ce que j'ai vérifié moi-même :
   - [x] émulateur lancé contre le broker public `broker.emqx.io`, messages comparés au contrat §4 ;
   - [x] émulateur lancé contre le Mosquitto local (docker compose du dépôt), messages reçus par `fog30` avec `mosquitto_sub` ;
-  - [ ] chaîne émulateur -> Fog -> Cloud avec `fog/resultats` : à cocher seulement si faite ;
+  - [x] chaîne émulateur -> Fog -> Cloud avec `fog/resultats` : réponses `fog/resultats` reçues par `rtt_test` (20 décembre)
+    et écritures du Fog dans le Cloud acceptées (HTTP 200, 22 décembre) ;
   - [x] retained `edge/commande/mode` repris par l'émulateur.
  
 ## Jalon 3 : sécurité Mosquitto sous Windows (13 au 18 décembre 2026)
@@ -94,6 +95,26 @@ Outil : Claude (Anthropic)
   - [x] robustesse T2 (arrêt du Fog 20 s) : `fog/statut` passe à `offline` (Last Will), puis `online` 1 s après le redémarrage ;
     un premier essai avait noté 96 s, qui était la durée de toute la séquence et non le temps de reprise : test refait ;
   - [x] robustesse T6 (redémarrage de Mosquitto) : mode S2 et version du modèle (retained) reçus immédiatement ; relevé manuel ;
-  - [ ] robustesse T1, T3, T4 et tests REST : à faire avant le 27 décembre ;
-  - [ ] latences Edge [I] du Wokwi (`edge/metriques`) : à fournir par Rabah.
+  - [x] latences Edge [I] du Wokwi : fichier `wokwi_metriques.log` capturé par Rabah (S3, `METRICS_EVERY = 1`) ; j'ai écarté
+    la ligne isolée en S4 et ajouté les 99 lignes S3 à `latence.csv` (`source = wokwi`) avec un petit script proposé par
+    l'IA ; statistiques recalculées par `analyse_latence` (médiane 98,92 ms, `inf_us` = 61 µs), identiques au résumé de Rabah.
+ 
+## Jalon 3 : robustesse T1, T3, T4 et tests REST (22 décembre 2026)
+- Usage : l'IA a proposé les commandes de T1 et des tests REST, m'a signalé qu'un premier résultat de T1 était faux,
+  a proposé un abonné qui se reconnecte et un petit script de comptage, et a rédigé les mises à jour des sections 4.3 et 6.
+  Pour T3 et T4, elle a lu les preuves de Rabah sur GitHub et proposé les lignes de `robustesse.csv`.
+- Ce que j'ai vérifié moi-même :
+  - [x] T1, broker arrêté 31 s en S4 pendant un incendie : 43 mesures QoS 0 perdues (seq 39 à 81), 88 alertes QoS 1 reçues
+    sur 88 (44 livrées en bloc après la reprise), reprise 13 s après le redémarrage du broker ;
+  - premier essai de T1 rejeté : `seq_gaps` comptait comme pertes les trous voulus par la règle de S4 (une mesure toutes
+    les 10 s quand `y_edge = 0`), et `mosquitto_sub` s'était arrêté avec le broker (`protocol error`), donc rien n'avait été
+    enregistré après la coupure ; test refait avec un abonné relancé en boucle et une session persistante (`-c -i -q 1`) ;
+  - [x] T3 et T4 : lignes de `robustesse.csv` reprises des essais de Rabah sous Wokwi (`simulation/test_buffer_cloud_s4_r1.txt`,
+    `_v2.txt`, `scenarios_S1_cloud_coupe.txt`, `recovery-test.txt`, `mode-degrade-offline.txt`), avec son accord ; je n'ai pas
+    refait ces essais ; réponse de Rabah (vérifiée dans le code du firmware) : les mesures sans `ts` valide sont écartées,
+    donc 33 mesures non publiées en T4 (19 en file pendant la coupure, 14 avant la synchro NTP), 0 alerte perdue ;
+  - [x] tests REST avec `CLOUD_API_KEY` définie (`docs/resultats/rest_tests.txt`) : `health` et `stats` répondent, `infer` donne
+    `{"y": 2, "mv": 2}`, écriture et inférence sans clé refusées (HTTP 401), 10 écritures du Fog avec la clé acceptées (HTTP 200) ;
+    capture Swagger `13_swagger_api.png` ;
+  - [ ] collection Postman (`tools/postman/`) : non faite.
  
