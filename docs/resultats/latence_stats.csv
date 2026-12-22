@@ -2,4 +2,5 @@ scenario,source,n,moyenne_ms,ecart_type_ms,mediane_ms,p95_ms
 S1,emulateur,100,72.01,265.81,23.38,48.85
 S2,emulateur,100,37.16,28.78,34.84,38.3
 S3,emulateur,100,3.28,4.81,2.46,4.41
+S3,wokwi,99,95.93,3.06,98.92,98.93
 S4,emulateur,100,33.37,4.53,32.64,37.28

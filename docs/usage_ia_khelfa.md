@@ -95,7 +95,9 @@ Outil : Claude (Anthropic)
   - [x] robustesse T2 (arrêt du Fog 20 s) : `fog/statut` passe à `offline` (Last Will), puis `online` 1 s après le redémarrage ;
     un premier essai avait noté 96 s, qui était la durée de toute la séquence et non le temps de reprise : test refait ;
   - [x] robustesse T6 (redémarrage de Mosquitto) : mode S2 et version du modèle (retained) reçus immédiatement ; relevé manuel ;
-  - [ ] latences Edge [I] du Wokwi (`edge/metriques`) : à fournir par Rabah.
+  - [x] latences Edge [I] du Wokwi : fichier `wokwi_metriques.log` capturé par Rabah (S3, `METRICS_EVERY = 1`) ; j'ai écarté
+    la ligne isolée en S4 et ajouté les 99 lignes S3 à `latence.csv` (`source = wokwi`) avec un petit script proposé par
+    l'IA ; statistiques recalculées par `analyse_latence` (médiane 98,92 ms, `inf_us` = 61 µs), identiques au résumé de Rabah.
  
 ## Jalon 3 : robustesse T1, T3, T4 et tests REST (22 décembre 2026)
 - Usage : l'IA a proposé les commandes de T1 et des tests REST, m'a signalé qu'un premier résultat de T1 était faux,
@@ -109,7 +111,8 @@ Outil : Claude (Anthropic)
     enregistré après la coupure ; test refait avec un abonné relancé en boucle et une session persistante (`-c -i -q 1`) ;
   - [x] T3 et T4 : lignes de `robustesse.csv` reprises des essais de Rabah sous Wokwi (`simulation/test_buffer_cloud_s4_r1.txt`,
     `_v2.txt`, `scenarios_S1_cloud_coupe.txt`, `recovery-test.txt`, `mode-degrade-offline.txt`), avec son accord ; je n'ai pas
-    refait ces essais ; question ouverte à Rabah : les mesures de `qOut` sont-elles jetées ou envoyées avant la synchro NTP ;
+    refait ces essais ; réponse de Rabah (vérifiée dans le code du firmware) : les mesures sans `ts` valide sont écartées,
+    donc 33 mesures non publiées en T4 (19 en file pendant la coupure, 14 avant la synchro NTP), 0 alerte perdue ;
   - [x] tests REST avec `CLOUD_API_KEY` définie (`docs/resultats/rest_tests.txt`) : `health` et `stats` répondent, `infer` donne
     `{"y": 2, "mv": 2}`, écriture et inférence sans clé refusées (HTTP 401), 10 écritures du Fog avec la clé acceptées (HTTP 200) ;
     capture Swagger `13_swagger_api.png` ;

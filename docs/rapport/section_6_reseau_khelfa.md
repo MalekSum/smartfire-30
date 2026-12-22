@@ -1,4 +1,4 @@
-# 6. Expérimentations : latence, réseau et robustesse (brouillon, Khelfa, mis à jour le 22 décembre 2026)
+# 6. Expérimentations : latence, réseau et robustesse (brouillon, Khelfa, mis à jour le 22 décembre 2026, soir)
  
 Partie réseau de la section 6, à intégrer par Bahi avec la qualité des modèles, l'énergie (Rabah) et le coût (Sid Ahmed).
 Étiquettes : [M] mesuré, [I] indicatif (temps du simulateur Wokwi), [E] estimé par calcul.
@@ -44,7 +44,7 @@ essais faits par Rabah avec le firmware sous Wokwi (fichiers de `simulation/`).
 | S2 Fog | 100 | 100 | 37,16 | 28,78 | 34,84 | 38,30 |
 | S3 Edge (relais MQTT seul) | 100 | 100 | 3,28 | 4,81 | 2,46 | 4,41 |
 | S4 hybride | 100 | 100 | 33,37 | 4,53 | 32,64 | 37,28 |
-| S3 décision Edge (Wokwi) | [À COMPLÉTER, Rabah, [I]] | | | | | |
+| S3 décision Edge (Wokwi) [I] | 99 | 99 | 95,93 | 3,06 | 98,92 | 98,93 |
  
 Figure `latence.png` : boîtes à moustaches (médiane, quartiles, valeurs isolées), échelle logarithmique. La moyenne et
 l'écart-type sont gonflés par quelques valeurs isolées, gardées dans les données :
@@ -55,6 +55,19 @@ l'écart-type sont gonflés par quelques valeurs isolées, gardées dans les don
 - S2 : 101,29 ms (première mesure) et 311,58 ms (seq 1012) ; sans elles : moyenne 33,70 ms, écart-type 3,81 ms.
  
 La médiane et le p95 sont donc les valeurs à retenir pour comparer les scénarios.
+ 
+**Latence de décision de l'Edge [I]** (`edge/metriques`, firmware de Rabah sous Wokwi, broker public, capture du
+22 décembre 2026 avec `METRICS_EVERY = 1`, remis à 10 ensuite). Définitions convenues avec Rabah : `lat_ms` = temps
+entre la fin de l'acquisition et du prétraitement et la fin de la décision de l'Edge ; `inf_us` = durée de l'appel
+`clf.predict()` seul (`esp_timer_get_time()`). Sur 99 messages en S3 : `lat_ms` entre 90,97 et 99,37 ms (médiane
+98,92 ms) ; `inf_us` = 61 µs pour tous les messages. La capture comptait 100 messages, dont un premier en S4 (seq 6),
+écarté ; la série S3 a donc 99 valeurs au lieu des 100 demandées par le contrat.
+ 
+Deux constats, à expliquer avec Rabah (causes non établies) : `lat_ms` alterne presque régulièrement entre deux niveaux
+(environ 92,95 et 98,93 ms, 49 et 50 valeurs), et l'inférence (0,061 ms) ne représente qu'une très petite part de
+`lat_ms` : le reste vient d'autres étapes entre la fin du prétraitement et la décision (passage entre tâches, attente,
+confirmation), que le contrat ne détaille pas. Ces valeurs sont des temps du simulateur [I] : elles ne se comparent pas
+directement aux allers-retours [M] mesurés sur le PC.
  
 ### Volume de données [M] (`docs/resultats/reseau.csv`)
  
@@ -83,7 +96,7 @@ La médiane et le p95 sont donc les valeurs à retenir pour comparer les scénar
 | T2 | arrêt du Fog 20 s [M] | `fog/statut` passe à `offline` (Last Will), puis `online` | 0 (pas de flux de mesures) | 1 s après le redémarrage |
 | T3 | arrêt du Cloud 31 s (S4), Wokwi et broker public [M] | le Fog garde les mesures en tampon et les renvoie au retour du Cloud | 0 : 21 seq vus sur le broker, 21 en base (essai v2 : 25 sur 25) | toutes arrivées dans la même seconde après le retour |
 | T3 | arrêt du Cloud (S1), Wokwi | le Fog publie `y_fog = -1` au lieu de se taire, puis reprend avec `src: cloud` | non compté | non mesuré |
-| T4 | coupure Wi-Fi de 15 s de l'Edge, sans redémarrage, Wokwi [I] | alarme locale activée hors ligne ; alerte gardée dans `qAlert` puis acquittée (PUBACK, QoS 1) après la synchro NTP ; `qOut` se vide tant que NTP n'est pas prêt | 0 alerte | alerte acquittée environ 18 s après le retour du Wi-Fi [I] |
+| T4 | coupure Wi-Fi de 15 s de l'Edge, sans redémarrage, Wokwi [I] | alarme locale activée hors ligne ; alerte gardée dans `qAlert` puis acquittée (PUBACK, QoS 1) après la synchro NTP | 0 alerte ; 33 mesures non publiées (19 en file pendant la coupure, 14 avant la synchro NTP) | alerte acquittée environ 18 s après le retour du Wi-Fi [I] |
 | T5 | charge à 20 messages/s pendant 60 s (S2, QoS 0) [M] | 1200 reçus sur 1200 | 0 | plus longue interruption 1 s |
 | T6 | redémarrage de Mosquitto [M] | mode S2 et version du modèle (retained) reçus immédiatement | 0 (pas de flux de mesures) | immédiate (relevé manuel) |
  
@@ -94,6 +107,11 @@ Sources : `docs/resultats/robustesse.csv` ; T1 : journal `logs/test_t1.log` (non
 T1 en détail : broker arrêté de 07:50:56 à 07:51:27 le 22 décembre 2026. L'émulateur a tenté 95 publications de mesures
 (son compteur inclut celles faites pendant la coupure) ; 52 ont été reçues, les 43 manquantes sont exactement celles de
 la coupure. Les 44 alertes de la coupure (seq 38 à 81) sont arrivées toutes à 07:51:40, avec jusqu'à 43 s de retard.
+T4 en détail (vérifié par Rabah dans `edge/smartfire_edge.ino`) : une mesure sans horodatage valide (`ts = 0`, NTP pas
+encore synchronisé) est retirée de la file sans être publiée, car le contrat exige un `ts` epoch ; les 19 mesures en file
+pendant la coupure (seq 0 à 18) et les 14 produites avant la synchro NTP (seq 19 à 32) sont donc perdues. L'alerte, elle,
+est remise en tête de file tant que NTP n'est pas prêt, puis publiée et acquittée à seq 33.
+ 
 Un premier essai avait été mal interprété (trous de `seq` voulus par S4 comptés comme pertes, et abonné arrêté avec le
 broker) : il a été refait.
  
@@ -120,7 +138,9 @@ le temps de reprise ; le test a été refait en notant l'heure du redémarrage.
   en local (T5), alors que sur le broker public, la base Wokwi du 19 décembre montre 29 mesures manquantes sur 429 en
   QoS 0 (observation de Rabah, cause non établie) : la perte en QoS 0 dépend du réseau.
 - **Placement.** Ces résultats vont dans le sens du scénario S4 : l'Edge décide et alarme seul (latence minimale,
-  autonomie hors ligne, volume réduit de 75 %), et le Fog confirme et garde les données en tampon. [À COMPLÉTER après la
+  autonomie hors ligne, volume réduit de 75 %), et le Fog confirme et garde les données en tampon. Côté Edge comme
+  côté broker, la même règle se vérifie : les alertes ne se perdent pas (QoS 1 et file prioritaire), les mesures
+  périodiques peuvent se perdre (T1 : 43, T4 : 33), ce qui est accepté par le contrat. [À COMPLÉTER après la
   décision de Malek sur la règle finale de S4 et les mesures Wokwi.]
  
 ## Limites de la simulation (partie réseau)
@@ -129,7 +149,8 @@ le temps de reprise ; le test a été refait en notant l'heure du redémarrage.
   elles ne comprennent pas le temps de transmission d'un vrai réseau Wi-Fi ou Internet.
 - Les latences du Wokwi passent par le broker public, donc par Internet : elles ne sont pas comparables directement
   avec celles de l'émulateur et seront présentées séparément [I].
-- `edge/metriques` est publié par le firmware depuis le 20 décembre (vérifié par Rabah) ; les valeurs [I] restent à capturer.
+- Latence de l'Edge [I] : 99 valeurs en S3 sous Wokwi (au lieu de 100), temps du simulateur, cadence de métriques
+  temporairement mise à 1 pour la capture.
 - La taille des messages ajoute une estimation de 4 octets d'en-tête MQTT, sans les en-têtes TCP et TLS ; une mesure au
   niveau TCP peut être faite avec Wireshark.
 - Les horloges de Docker (WSL) et de Windows peuvent être décalées d'environ une minute, ce qui gêne la comparaison des
