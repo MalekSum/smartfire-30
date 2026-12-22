@@ -8,6 +8,11 @@ Sources: quality [M] offline, 5 seeds (ia.scenarios_qualite); latency [M] median
 100 runs per scenario (Khelfa, emulator); network [M] bytes per minute over 380 s;
 energy [E] nominal estimates from datasheet hypotheses (Rabah), not measurements.
 cout.csv is a per-component price table: it is not merged here (needs a per-scenario bill of materials).
+
+S4 quality = the "S4_finale" rows of scenarios_qualite.csv, i.e. the decisions of the Fog after the Edge alert
+(assumption "Fog alone", to be confirmed). Latency rows are filtered on source == "emulateur" (Wokwi rows are
+reported separately). The script stops if a scenario does not have exactly N_SEEDS quality rows or exactly one row
+in the latency, network and energy files.
 """
 from __future__ import annotations
 
@@ -26,6 +31,8 @@ RES = Path("docs") / "resultats"
 QUALITY_ROW = {"S1": "S1_cloud", "S2": "S2_fog", "S3": "S3_edge", "S4": "S4_finale"}
 SCENARIOS = list(QUALITY_ROW)
 LABELS = {"S1": "S1 Cloud", "S2": "S2 Fog", "S3": "S3 Edge", "S4": "S4 hybride"}
+N_SEEDS = 5
+LATENCY_SOURCE = "emulateur"
 COLORS = {"S1": "#0072B2", "S2": "#E69F00", "S3": "#009E73", "S4": "#CC79A7"}  # colour-blind safe
 
 
@@ -36,22 +43,33 @@ def load(name: str) -> pd.DataFrame:
     return pd.read_csv(path, encoding="utf-8")
 
 
+def one_row(df: pd.DataFrame, s: str, name: str) -> pd.Series:
+    d = df[df["scenario"] == s]
+    if len(d) != 1:
+        raise SystemExit(f"{name}: expected exactly 1 row for {s}, found {len(d)}")
+    return d.iloc[0]
+
+
 def build() -> pd.DataFrame:
     q = load("scenarios_qualite.csv")
     lat, net, eng = load("latence_stats.csv"), load("reseau.csv"), load("energie.csv")
+    if "source" in lat.columns:
+        lat = lat[lat["source"] == LATENCY_SOURCE]
     rows = []
     for s in SCENARIOS:
         d = q[q["scenario"] == QUALITY_ROW[s]]
+        if len(d) != N_SEEDS:
+            raise SystemExit(f"scenarios_qualite: expected {N_SEEDS} rows for {QUALITY_ROW[s]}, found {len(d)}")
         rows.append({
             "scenario": s,
             "f1_incendie_moy": d["f1_incendie"].mean(), "f1_incendie_std": d["f1_incendie"].std(),
             "fausses_alarmes_moy": d["taux_fausses_alarmes"].mean(),
             "fausses_alarmes_std": d["taux_fausses_alarmes"].std(),
             "delai_detection_s": d["delai_detection_s"].mean(),
-            "latence_mediane_ms": float(lat.loc[lat["scenario"] == s, "mediane_ms"].iloc[0]),
-            "latence_p95_ms": float(lat.loc[lat["scenario"] == s, "p95_ms"].iloc[0]),
-            "octets_par_min": float(net.loc[net["scenario"] == s, "octets_par_min"].iloc[0]),
-            "mah_par_jour": float(eng.loc[eng["scenario"] == s, "mah_par_jour"].iloc[0]),
+            "latence_mediane_ms": float(one_row(lat, s, "latence_stats")["mediane_ms"]),
+            "latence_p95_ms": float(one_row(lat, s, "latence_stats")["p95_ms"]),
+            "octets_par_min": float(one_row(net, s, "reseau")["octets_par_min"]),
+            "mah_par_jour": float(one_row(eng, s, "energie")["mah_par_jour"]),
         })
     return pd.DataFrame(rows).round(4)
 
@@ -69,7 +87,7 @@ def plot(t: pd.DataFrame, path: Path) -> None:
     ax[1, 0].bar(x, t["octets_par_min"], color=colors)
     ax[1, 0].set_title("Reseau [M], octets par minute")
     ax[1, 1].bar(x, t["mah_par_jour"], color=colors)
-    ax[1, 1].set_title("Energie [E], mAh par jour (estimation nominale)")
+    ax[1, 1].set_title("Charge estimee [E], mAh/jour (SoC ESP32 seul)")
     for a in ax.flat:
         a.tick_params(axis="x", labelsize=9)
         a.spines[["top", "right"]].set_visible(False)
@@ -91,6 +109,7 @@ def main() -> int:
         print(f"  {s} : reseau x{ref.loc[s, 'octets_par_min'] / ref.loc['S3', 'octets_par_min']:.1f}, "
               f"energie x{ref.loc[s, 'mah_par_jour'] / ref.loc['S3', 'mah_par_jour']:.2f}, "
               f"latence mediane x{ref.loc[s, 'latence_mediane_ms'] / ref.loc['S3', 'latence_mediane_ms']:.1f}")
+    print("note: qualite S4 = decisions finales du Fog (hypothese a confirmer), donc egale a S2 par construction")
     checks = {"4 scenarios": len(t) == 4, "no missing value": not t.isna().any().any()}
     for name, ok in checks.items():
         print(f"{'OK  ' if ok else 'FAIL'} {name}")
