@@ -10,7 +10,7 @@ Le placement de chaque fonction est justifié par quatre critères : la latence,
 |---|---|---|
 | Acquisition, filtrage, validité des capteurs | Edge | Au plus près du capteur ; la médiane sur 5 et le vote sur 3 suppriment les valeurs aberrantes avant l'envoi ; le champ valid évite de transmettre des mesures inutilisables. |
 | Classification légère et alarme locale | Edge | Latence minimale ; autonomie visée : l'alarme doit fonctionner sans Wi-Fi, sans broker et sans Cloud (propriété de conception ; le test hors réseau n'est pas encore réalisé, voir edge/README.md) ; modèle limité par la mémoire de l'ESP32. |
-| Confirmation et réduction des fausses alarmes | Fog | Modèle plus riche, appliqué à chaque mesure (le champ dt porte la pente de température) ; reste sur le PC, sauf pendant la démonstration où les messages passent par un broker public (voir 3.6). |
+| Confirmation et réduction des fausses alarmes | Fog | Modèle plus riche, appliqué à chaque mesure (le champ dt porte la pente de température) ; reste sur le PC, sauf pendant la démonstration où les messages passent par un broker public (voir 3.7). |
 | Tampon en cas de coupure du Cloud | Fog | Le Fog met les mesures en file (out_q) et réessaie l'envoi toutes les 2 s ; la file du Fog (out_q, 10 000 enregistrements) serait peu adaptée à la mémoire d'un ESP32. |
 | Stockage global, entraînement, versionnement, dérive | Cloud | Puissance de calcul, vision d'ensemble, historique ; fonctions non urgentes, une panne n'empêche pas l'alarme. |
 
@@ -41,7 +41,7 @@ La chaîne Edge (ESP32 sous Wokwi), Fog (Docker), Cloud (Docker, FastAPI, SQLite
 
 - Matériel : ESP32 simulé sous Wokwi (simulation uniquement, pas de matériel réel), avec un capteur DHT22, un capteur de gaz de type MQ-2 et un capteur de flamme. Une estimation des coûts en dinars, version partielle, est dans docs/resultats/cout.csv [E].
 - Logiciel : broker Mosquitto 2, Node-RED pour le dashboard, un service Fog en Python 3.11 (paho-mqtt, requests) et une API Cloud FastAPI avec SQLite.
-- Docker : quatre services (mosquitto, nodered, fog, cloud) démarrés par docker-compose.yml, sur les ports 1883, 8883, 1880 et 8000, avec des volumes pour conserver la base et les données du broker. Docker donne des images reproductibles et un démarrage en une commande, plus léger qu'une machine virtuelle [À VÉRIFIER : test sur machine propre en cours].
+- Docker : quatre services (mosquitto, nodered, fog, cloud) démarrés par docker-compose.yml, sur les ports 1883, 8883, 1880 et 8000, avec des volumes pour conserver la base et les données du broker. Docker décrit l'environnement dans le dépôt et reste plus léger qu'une machine virtuelle. Un test sur un clone propre du commit a6a92a4, sur le même PC, a construit les images et démarré les quatre services (construction d'environ 43 min sur une connexion lente) [M, une exécution]. Au premier démarrage, le Fog a chargé le modèle version 2 [M]. Après une relance ultérieure, le dossier des modèles était vide dans le conteneur Cloud (erreur 500) ; la recréation de ce conteneur a rétabli le service [M]. La cause n'est pas établie.
 
 ### 3.7 Limites
 
