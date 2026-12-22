@@ -27,7 +27,7 @@ Le placement de chaque fonction est justifié par quatre critères : la latence,
 
 ### 3.4 Argument bande passante
 
-À 1 Hz, un nœud produit 86 400 mesures par jour [E]. En S4, l'Edge publie une fois toutes les 10 s tant que y_edge = 0, soit environ 8 640 mesures par jour dans une journée calme [E]. Ces valeurs ne sont pas encore confirmées par la mesure réseau : docs/resultats/reseau.csv ne contient pour l'instant qu'une ligne [À COMPLÉTER].
+À 1 Hz, un nœud produit 86 400 mesures par jour [E]. En S4, l'Edge publie une fois toutes les 10 s tant que y_edge = 0, soit environ 8 640 mesures par jour dans une journée calme [E]. La mesure réseau (docs/resultats/reseau.csv, fenêtre de 380 s, une exécution par scénario) donne 12 499 octets/min en S1 et S2, 1 845 en S3 et 3 127 en S4 [M], soit environ 85 % de moins en S3 et 75 % de moins en S4 qu'en S1. Ce test ne représente pas une journée calme et ne valide donc pas l'estimation quotidienne.
 
 ### 3.5 Ce qui a été vérifié en simulation
 
@@ -46,5 +46,7 @@ La chaîne Edge (ESP32 sous Wokwi), Fog (Docker), Cloud (Docker, FastAPI, SQLite
 ### 3.7 Limites
 
 - Les essais portent sur une simulation (Wokwi). La démonstration utilise un broker MQTT public, car Wokwi ne joint pas le PC ; la sécurité du broker est prouvée séparément sur un Mosquitto local.
-- latence.csv, reseau.csv et robustesse.csv ne contiennent pour l'instant qu'une ligne ; qualite.csv et cout.csv (version partielle, estimations [E]) existent mais ne sont pas encore intégrés à cette section [À COMPLÉTER].
+- Les latences (docs/resultats/latence.csv, 100 messages par scénario) viennent d'un émulateur et non de l'ESP32 sous Wokwi : médianes de 23,4 ms (S1), 34,8 ms (S2), 2,5 ms (S3) et 32,6 ms (S4) [M, émulateur], avec un maximum de 1 986 ms en S1. La configuration réseau de ce test reste à confirmer : ces valeurs ne doivent pas être généralisées à un Cloud distant.
+- Robustesse : sur les trois tests relevés (T2, T5, T6), seul T5 (60 s, 20 msg/s, QoS 0, S2) comportait un flux de mesures, sans perte [M, une exécution]. T2 et T6 ne permettent pas de conclure sur les pertes.
+- qualite.csv et cout.csv (version partielle, estimations [E]) ne sont pas détaillés dans cette section.
 - Plusieurs points restent sans cause établie (mesures manquantes en QoS 0 entre l'Edge et le Fog, statut Edge « offline » alors que les mesures arrivent) ; ils sont détaillés dans les limites de la simulation.
