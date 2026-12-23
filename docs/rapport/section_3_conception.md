@@ -10,7 +10,7 @@ Le placement de chaque fonction est justifié par quatre critères : la latence,
 |---|---|---|
 | Acquisition, filtrage, validité des capteurs | Edge | Au plus près du capteur ; la médiane sur 5 et le vote sur 3 suppriment les valeurs aberrantes avant l'envoi ; le champ valid évite de transmettre des mesures inutilisables. |
 | Classification légère et alarme locale | Edge | Latence minimale ; autonomie visée : l'alarme doit fonctionner sans Wi-Fi, sans broker et sans Cloud (propriété de conception ; le test hors réseau n'est pas encore réalisé, voir edge/README.md) ; modèle limité par la mémoire de l'ESP32. |
-| Confirmation et réduction des fausses alarmes | Fog | Modèle plus riche, appliqué à chaque mesure (le champ dt porte la pente de température) ; reste sur le PC, sauf pendant la démonstration où les messages passent par un broker public (voir 3.6). |
+| Confirmation et réduction des fausses alarmes | Fog | Modèle plus riche, appliqué à chaque mesure (le champ dt porte la pente de température) ; reste sur le PC, sauf pendant la démonstration où les messages passent par un broker public (voir 3.7). |
 | Tampon en cas de coupure du Cloud | Fog | Le Fog met les mesures en file (out_q) et réessaie l'envoi toutes les 2 s ; la file du Fog (out_q, 10 000 enregistrements) serait peu adaptée à la mémoire d'un ESP32. |
 | Stockage global, entraînement, versionnement, dérive | Cloud | Puissance de calcul, vision d'ensemble, historique ; fonctions non urgentes, une panne n'empêche pas l'alarme. |
 
@@ -27,7 +27,7 @@ Le placement de chaque fonction est justifié par quatre critères : la latence,
 
 ### 3.4 Argument bande passante
 
-À 1 Hz, un nœud produit 86 400 mesures par jour [E]. En S4, l'Edge publie une fois toutes les 10 s tant que y_edge = 0, soit environ 8 640 mesures par jour dans une journée calme [E]. Ces valeurs ne sont pas encore confirmées par la mesure réseau : docs/resultats/reseau.csv ne contient pour l'instant qu'une ligne [À COMPLÉTER].
+À 1 Hz, un nœud produit 86 400 mesures par jour [E]. En S4, l'Edge publie une fois toutes les 10 s tant que y_edge = 0, soit environ 8 640 mesures par jour dans une journée calme [E]. La mesure réseau (docs/resultats/reseau.csv, fenêtre de 380 s, une exécution par scénario) donne 12 499 octets/min en S1 et S2, 1 845 en S3 et 3 127 en S4 [M], soit environ 85 % de moins en S3 et 75 % de moins en S4 qu'en S1. Ce test ne représente pas une journée calme et ne valide donc pas l'estimation quotidienne.
 
 ### 3.5 Ce qui a été vérifié en simulation
 
@@ -41,10 +41,12 @@ La chaîne Edge (ESP32 sous Wokwi), Fog (Docker), Cloud (Docker, FastAPI, SQLite
 
 - Matériel : ESP32 simulé sous Wokwi (simulation uniquement, pas de matériel réel), avec un capteur DHT22, un capteur de gaz de type MQ-2 et un capteur de flamme. Une estimation des coûts en dinars, version partielle, est dans docs/resultats/cout.csv [E].
 - Logiciel : broker Mosquitto 2, Node-RED pour le dashboard, un service Fog en Python 3.11 (paho-mqtt, requests) et une API Cloud FastAPI avec SQLite.
-- Docker : quatre services (mosquitto, nodered, fog, cloud) démarrés par docker-compose.yml, sur les ports 1883, 8883, 1880 et 8000, avec des volumes pour conserver la base et les données du broker. Docker donne des images reproductibles et un démarrage en une commande, plus léger qu'une machine virtuelle [À VÉRIFIER : test sur machine propre en cours].
+- Docker : quatre services (mosquitto, nodered, fog, cloud) démarrés par docker-compose.yml, sur les ports 1883, 8883, 1880 et 8000, avec des volumes pour conserver la base et les données du broker. Docker décrit l'environnement dans le dépôt et reste plus léger qu'une machine virtuelle. Un test sur un clone propre du commit a6a92a4, sur le même PC, a construit les images et démarré les quatre services (construction d'environ 43 min sur une connexion lente) [M, une exécution]. Au premier démarrage, le Fog a chargé le modèle version 2 [M]. Après une relance ultérieure, le dossier des modèles était vide dans le conteneur Cloud (erreur 500) ; la recréation de ce conteneur a rétabli le service [M]. La cause n'est pas établie.
 
 ### 3.7 Limites
 
 - Les essais portent sur une simulation (Wokwi). La démonstration utilise un broker MQTT public, car Wokwi ne joint pas le PC ; la sécurité du broker est prouvée séparément sur un Mosquitto local.
-- latence.csv, reseau.csv et robustesse.csv ne contiennent pour l'instant qu'une ligne ; qualite.csv et cout.csv (version partielle, estimations [E]) existent mais ne sont pas encore intégrés à cette section [À COMPLÉTER].
+- Les latences (docs/resultats/latence.csv, 100 messages par scénario) viennent d'un émulateur et non de l'ESP32 sous Wokwi : médianes de 23,4 ms (S1), 34,8 ms (S2), 2,5 ms (S3) et 32,6 ms (S4) [M, émulateur], avec un maximum de 1 986 ms en S1. La configuration réseau de ce test reste à confirmer : ces valeurs ne doivent pas être généralisées à un Cloud distant.
+- Robustesse : sur les trois tests relevés (T2, T5, T6), seul T5 (60 s, 20 msg/s, QoS 0, S2) comportait un flux de mesures, sans perte [M, une exécution]. T2 et T6 ne permettent pas de conclure sur les pertes.
+- qualite.csv et cout.csv (version partielle, estimations [E]) ne sont pas détaillés dans cette section.
 - Plusieurs points restent sans cause établie (mesures manquantes en QoS 0 entre l'Edge et le Fog, statut Edge « offline » alors que les mesures arrivent) ; ils sont détaillés dans les limites de la simulation.

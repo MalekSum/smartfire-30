@@ -38,6 +38,8 @@ Captures du dashboard (dossier simulation/captures, légendes déduites des noms
 
 ![Figure 4.4 : dashboard avec le Cloud hors ligne](../../simulation/captures/04_cloud_hors_ligne.png)
 
+Remarques sur les captures : sur la figure 4.4, les compteurs et les versions de modèles ne s'affichent plus, mais la décision d'incendie confirmée par le Fog reste visible. Deux anomalies sont observées, sans cause établie : le statut Edge affiche « offline » sur les quatre vues alors que des mesures arrivent, et le panneau Alertes ne montre pas l'incendie affiché à 18:16.
+
 Le compteur « fausses alarmes évitées » est calculé par l'API (GET /api/stats) comme le nombre de lignes où a_seuil = 1 (détecteur classique à seuil) et y_final vaut 0 ou 1 (décision finale sans incendie).
 
 ### 4.3 Limites
