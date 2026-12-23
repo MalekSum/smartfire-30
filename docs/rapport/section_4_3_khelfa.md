@@ -1,4 +1,4 @@
-# 4.3 Communication et sécurité (brouillon, Khelfa, mis à jour le 22 décembre 2026)
+# 4.3 Communication et sécurité (brouillon, Khelfa, mis à jour le 23 décembre 2026)
  
 ## 4.3.1 Protocoles et organisation des échanges
  
@@ -45,7 +45,7 @@ du maximum normal du contrat (800) : la classe « normal » était inatteignable
 l'inférence exigent l'en-tête `X-API-Key` dès qu'une clé `CLOUD_API_KEY` est définie dans le `.env` (lu par le Cloud et
 par le Fog). Tests du 22 décembre 2026, mode sécurisé, clé définie [M] (`docs/resultats/rest_tests.txt`, capture
 `docs/resultats/securite/captures/13_swagger_api.png`) :
-
+ 
 | N° | Requête | Attendu | Obtenu |
 |---|---|---|---|
 | 1 | `GET /api/health` | service en ligne | `{"ok": true}` |
@@ -54,7 +54,11 @@ par le Fog). Tests du 22 décembre 2026, mode sécurisé, clé définie [M] (`do
 | 4 | `POST /api/mesures` sans clé | refus | HTTP 401 |
 | 5 | `POST /api/infer` sans clé | refus | HTTP 401 |
 | 6 | écritures du Fog avec la clé (10 mesures de l'émulateur) | acceptées | 10 réponses HTTP 200 |
-
+ 
+Les compteurs renvoyés par `/api/stats` (total, alertes, désaccords Edge/Fog) sont ceux de la base de test du Cloud,
+qui cumule les essais de l'émulateur et du Wokwi : ils prouvent que l'API répond, ce ne sont pas des mesures de
+qualité (F1 et fausses alarmes : section 6).
+ 
 ## 4.3.2 Deux modes de fonctionnement du broker
  
 | | Mode par défaut | Mode sécurisé |
