@@ -35,7 +35,7 @@ Latence aller-retour [M], 100 mesures par scénario sur l'émulateur. On retient
 | S3 (relais MQTT seul) | 2,5 | 4,4 |
 | S4 | 32,6 | 37,3 |
 
-Pour S3, la décision est prise sur l'Edge. Sous Wokwi, avec le broker public, elle prend environ 99 ms (médiane 98,9 ms, 99 valeurs) [I]. Ce chiffre ne se compare pas aux précédents : c'est un temps du simulateur qui passe par Internet.
+Pour S3, la décision est prise sur l'Edge : sous Wokwi, elle prend environ 99 ms (médiane 98,9 ms, 99 valeurs) [I], mesurés à l'intérieur de l'Edge (de la fin du prétraitement à la fin de la décision, sans trajet réseau). Ce chiffre ne se compare pas aux précédents : c'est un temps du simulateur, et non un aller-retour mesuré sur le PC.
 
 Volume de données [M], sur 380 s (300 s normales, puis 60 s d'incendie) :
 
@@ -66,7 +66,7 @@ Robustesse : on provoque une panne, puis on compte les messages perdus par les t
 
 Valeurs isolées de latence. En S1, les 4 premières mesures (1986, 1479, 1025 et 524 ms) sont arrivées presque ensemble : effet de démarrage probable, cause non établie. Sans elles, la moyenne passe de 72,01 ms à 22,77 ms. En S2, deux valeurs isolées (101,29 et 311,58 ms) ; sans elles, la moyenne est de 33,70 ms. C'est pourquoi la médiane et le p95 servent à comparer.
 
-Latence de décision de l'Edge [I] (firmware de Rabah sous Wokwi, broker public, capture du 22 décembre 2026). `lat_ms` est le temps entre la fin de l'acquisition et du prétraitement et la fin de la décision ; `inf_us` est la durée de l'appel `clf.predict()` seul. Sur 99 messages en S3 : `lat_ms` entre 90,97 et 99,37 ms, `inf_us` de 61 µs pour tous les messages. L'inférence ne représente donc qu'une toute petite part de `lat_ms`. Le reste vient d'autres étapes (passage entre tâches, attente, confirmation) que le contrat ne détaille pas ; la cause de l'alternance entre deux niveaux (environ 93 et 99 ms) n'est pas établie.
+Latence de décision de l'Edge [I] (firmware de Rabah sous Wokwi, broker public, capture du 22 décembre 2026). `lat_ms` est le temps entre la fin de l'acquisition et du prétraitement et la fin de la décision ; `inf_us` est la durée de l'appel `clf.predict()` seul. Sur 99 messages en S3 : `lat_ms` entre 90,97 et 99,37 ms, `inf_us` de 61 µs pour tous les messages. L'inférence ne représente donc qu'une toute petite part de `lat_ms`. Le reste est surtout l'attente de l'échantillon jusqu'au prochain réveil de la tâche d'inférence (période de 100 ms), plus l'ordonnancement FreeRTOS et la mise à jour de l'alarme (explication de Rabah) ; `lat_ms` ne contient ni aller-retour MQTT ni attente du Fog. L'alternance entre environ 93 et 99 ms viendrait du décalage de phase entre la tâche d'acquisition (1000 ms) et celle d'inférence (100 ms), à confirmer par une trace plus fine.
 
 Volume. S1 et S2 donnent le même volume, car l'Edge envoie toutes ses mesures dans les deux cas. S3 et S4 le réduisent, car l'Edge ne publie qu'une mesure toutes les 10 s en situation normale. S4 envoie plus que S3, car il publie chaque seconde dès que l'Edge voit autre chose que « normal ». Aucun message n'est perdu : les 34 alertes QoS 1 de S3 et les 34 de S4 sont toutes arrivées.
 
@@ -92,7 +92,7 @@ Deux essais ont été refaits après une première interprétation erronée : T1
 
 Qualité. Les trois couches détectent aussi bien, donc le choix se fait sur le reste.
 
-Latence. Sur ce banc, tout tourne sur le même PC, donc il n'y a pas de temps de transmission réseau : les écarts viennent du traitement de chaque couche. S1 (23,4 ms) paraît plus rapide que S2 (34,8 ms). Une hypothèse est un calcul plus long pour le modèle du Fog, mais cela n'est pas mesuré à part, et dans un vrai déploiement S1 ajouterait le trajet Internet vers le Cloud. S3 est le plus rapide (2,5 ms), car le Fog ne calcule rien, et S4 est proche de S2, car le Fog confirme avec le même modèle.
+Latence. Sur ce banc, tout tourne sur le même PC, donc il n'y a pas de temps de transmission réseau : les écarts viennent du traitement de chaque couche. S1 (23,4 ms) paraît plus rapide que S2 (34,8 ms). Une hypothèse est un calcul plus long pour le modèle du Fog, mais cela n'est pas mesuré à part, et dans un vrai déploiement S1 ajouterait le trajet Internet vers le Cloud. S3 est le plus rapide (2,5 ms), car le Fog ne calcule rien (c'est l'aller-retour MQTT seul ; la décision elle-même est prise sur l'Edge, environ 99 ms [I]), et S4 est proche de S2, car le Fog confirme avec le même modèle.
 
 Volume et énergie. S3 et S4 divisent le volume par environ 7 et 4 par rapport à S1 tout en gardant les alertes, et consomment moins (977 et 979 contre 1 154 mAh par jour [E]). C'est l'argument principal en faveur du traitement à l'Edge.
 
@@ -103,7 +103,7 @@ Recommandation provisoire. S3 est le meilleur sur la latence, le volume et l'én
 ## 6.5 Limites
 
 - Les mesures de l'émulateur sont faites sur un seul PC (broker, Fog, Cloud et outils ensemble) : elles ne comprennent pas le temps de transmission d'un vrai réseau Wi-Fi ou Internet.
-- Les temps de Wokwi passent par le broker public et ne se comparent pas à ceux de l'émulateur. Ils sont présentés à part [I]. La latence de l'Edge est sur 99 valeurs en S3 (au lieu de 100), avec une cadence de métriques mise à 1 pour la capture.
+- Les temps de Wokwi sont des temps du simulateur, mesurés dans l'Edge sans trajet réseau : ils ne se comparent pas aux allers-retours de l'émulateur et sont présentés à part [I]. La latence de l'Edge est sur 99 valeurs en S3 (au lieu de 100), avec une cadence de métriques mise à 1 pour la capture.
 - T3 et T4 viennent de Wokwi (broker public), T1, T2, T5 et T6 de l'émulateur sur le broker local sécurisé : les deux bancs ne sont pas identiques. L'émulateur n'a ni file locale ni alarme physique.
 - La taille des messages ajoute une estimation de 4 octets d'en-tête MQTT, sans les en-têtes TCP et TLS.
 - Une seule série de 100 mesures par scénario, non répétée à d'autres moments.

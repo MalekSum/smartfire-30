@@ -1,4 +1,4 @@
-# 6. Expérimentations : latence, réseau et robustesse (brouillon, Khelfa, mis à jour le 22 décembre 2026, soir)
+# 6. Expérimentations : latence, réseau et robustesse (brouillon, Khelfa, mis à jour le 23 décembre 2026)
  
 Partie réseau de la section 6, à intégrer par Bahi avec la qualité des modèles, l'énergie (Rabah) et le coût (Sid Ahmed).
 Étiquettes : [M] mesuré, [I] indicatif (temps du simulateur Wokwi), [E] estimé par calcul.
@@ -63,12 +63,15 @@ entre la fin de l'acquisition et du prétraitement et la fin de la décision de 
 98,92 ms) ; `inf_us` = 61 µs pour tous les messages. La capture comptait 100 messages, dont un premier en S4 (seq 6),
 écarté ; la série S3 a donc 99 valeurs au lieu des 100 demandées par le contrat.
  
-Deux constats, à expliquer avec Rabah (causes non établies) : `lat_ms` alterne presque régulièrement entre deux niveaux
-(environ 92,95 et 98,93 ms, 49 et 50 valeurs), et l'inférence (0,061 ms) ne représente qu'une très petite part de
-`lat_ms` : le reste vient d'autres étapes entre la fin du prétraitement et la décision (passage entre tâches, attente,
-confirmation), que le contrat ne détaille pas. Ces valeurs sont des temps du simulateur [I] : elles ne se comparent pas
-directement aux allers-retours [M] mesurés sur le PC.
- 
+Composition de `lat_ms` (expliquée par Rabah à partir du firmware) : la mesure va de la fin du prétraitement, juste avant
+le dépôt de l'échantillon dans la file `qSample`, à la fin de `applyDecision()` dans `taskInfer`. Cette tâche lit la file
+sans attendre puis se met en veille avec une période de 100 ms (`vTaskDelayUntil`) : `lat_ms` contient donc surtout
+l'attente de l'échantillon jusqu'au prochain réveil de `taskInfer` (jusqu'à 100 ms), plus l'ordonnancement FreeRTOS,
+l'inférence (61 µs) et `applyDecision()`. Il ne contient ni aller-retour MQTT ni attente du Fog. L'alternance entre environ
+92,95 et 98,93 ms (49 et 50 valeurs) viendrait du décalage de phase entre `taskAcq` (période 1000 ms) et `taskInfer`
+(100 ms), qui ne sont pas synchronisées ; une trace temporelle plus fine serait nécessaire pour le confirmer. Ces valeurs
+sont des temps du simulateur [I] : elles ne se comparent pas directement aux allers-retours [M] mesurés sur le PC.
+
 ### Volume de données [M] (`docs/resultats/reseau.csv`)
  
 | Scénario | Durée (s) | Messages reçus | dont mesures + alertes | Octets | Octets/min | Par rapport à S1 [E] |
@@ -147,8 +150,8 @@ le temps de reprise ; le test a été refait en notant l'heure du redémarrage.
  
 - Toutes les mesures de l'émulateur sont faites sur un seul PC (broker, Fog, Cloud et outils sur la même machine) :
   elles ne comprennent pas le temps de transmission d'un vrai réseau Wi-Fi ou Internet.
-- Les latences du Wokwi passent par le broker public, donc par Internet : elles ne sont pas comparables directement
-  avec celles de l'émulateur et seront présentées séparément [I].
+- Les latences du Wokwi [I] sont des temps du simulateur mesurés dans l'Edge, sans trajet réseau : elles ne sont pas
+  comparables directement avec les allers-retours de l'émulateur et sont présentées séparément.
 - Latence de l'Edge [I] : 99 valeurs en S3 sous Wokwi (au lieu de 100), temps du simulateur, cadence de métriques
   temporairement mise à 1 pour la capture.
 - La taille des messages ajoute une estimation de 4 octets d'en-tête MQTT, sans les en-têtes TCP et TLS ; une mesure au
@@ -160,4 +163,3 @@ le temps de reprise ; le test a été refait en notant l'heure du redémarrage.
   prouvées avec le firmware sous Wokwi, avec le broker public et la vitesse variable du simulateur [I].
 - T3 a été fait sous Wokwi avec le broker public, T1, T2, T5 et T6 avec l'émulateur sur le broker local sécurisé :
   les deux bancs ne sont pas identiques.
- 
