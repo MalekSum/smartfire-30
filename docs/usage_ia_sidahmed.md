@@ -53,4 +53,4 @@
 - Usage : README.md, tools/cout_scenarios.py et le script d'ajout des lignes rédigés par l'IA ; recherche par l'IA des prix du buzzer, des LED, des résistances et de la plaque d'essai
 - Fichiers concernés : README.md, tools/cout_scenarios.py, docs/resultats/cout.csv, docs/resultats/cout_scenarios.csv
 - Ce que j'ai vérifié moi-même : émulateur local, total en base de 7000 à 7120 ; Wokwi avec broker public, de 7149 à 7178 en 30 s ; sortie du script de coût (20 685 DA de matériel, 687 DA par mois)
-- [ ] Liens des 4 nouveaux prix ouverts et prix vérifiés
+- [x] Liens des 4 nouveaux prix ouverts et prix vérifiés
