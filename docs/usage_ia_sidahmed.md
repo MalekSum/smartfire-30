@@ -38,3 +38,19 @@
 - Usage : guidage pas à pas du test de reproductibilité (clone, .env neuf, docker compose up -d --build, vérifications) et de la résolution du conflit lors du merge de origin/main
 - Fichiers concernés : .gitignore (ligne flows_cred.json), docs/usage_ia_sidahmed.md (conflit résolu en gardant les deux sections)
 - Ce que j'ai vérifié moi-même : clone de la branche feat/sidahmed-dashboard (commit 25a6f54) dans un dossier séparé, .env neuf (clé API aléatoire, MQTT_HOST=mosquitto) et volumes neufs ; 4 services Up après docker compose up -d --build ; /api/health répond {"ok":true} ; /api/modele/version répond {"edge":1,"fog":2,"cloud":2} ; /ui répond 200 ; journaux : dashboard 3.6.6 démarré, flux chargé depuis /data/flows.json, « Modèle Fog chargé, version 2 » ; POST /api/infer sur un cas d'incendie répond y 2, mv 2 (modèle Cloud compressé chargé) ; clone supprimé ensuite ; après le conflit, aucun marqueur restant et les deux sections conservées ; aucun fichier d'identifiants suivi par git
+
+## Mise à jour : scénarios S1 à S4, coupures et livraison du modèle (18 et 19 décembre 2026)
+- Usage : guidage pas à pas des tests (commandes, lecture des sorties, diagnostic) et rédaction des messages à l'équipe
+- Fichiers concernés : simulation/
+- Ce que j'ai vérifié moi-même : coupure et reprise du Cloud en S1 ; Fog offline puis online (Last Will) ; tampon du Fog en S4, 25 messages vus sur le broker pendant la coupure et 25 retrouvés en base (un seul essai) ; livraison du modèle Fog par REST
+
+## Mise à jour : rapport sections 3 et 4 et test sur clone neuf (décembre 2026)
+- Usage : aide à la rédaction et à la correction des sections 3 et 4 ; guidage du test sur clone neuf
+- Fichiers concernés : docs/rapport/
+- Ce que j'ai vérifié moi-même : captures 01 à 04 contrôlées visuellement ; clone neuf sur mon PC (commit a6a92a4), Fog avec modèle v2, /api/infer répond y 2, mv 2
+
+## Mise à jour : README racine et coût par scénario (25 décembre 2026)
+- Usage : README.md, tools/cout_scenarios.py et le script d'ajout des lignes rédigés par l'IA ; recherche par l'IA des prix du buzzer, des LED, des résistances et de la plaque d'essai
+- Fichiers concernés : README.md, tools/cout_scenarios.py, docs/resultats/cout.csv, docs/resultats/cout_scenarios.csv
+- Ce que j'ai vérifié moi-même : émulateur local, total en base de 7000 à 7120 ; Wokwi avec broker public, de 7149 à 7178 en 30 s ; sortie du script de coût (20 685 DA de matériel, 687 DA par mois)
+- [ ] Liens des 4 nouveaux prix ouverts et prix vérifiés
