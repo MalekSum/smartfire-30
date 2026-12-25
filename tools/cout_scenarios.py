@@ -7,7 +7,7 @@ from pathlib import Path
 
 RES = Path("docs/resultats")
 SCENARIOS = ["S1", "S2", "S3", "S4"]
-MISSING = "buzzer; LED; cablage; alimentation; reseau"
+MISSING = "fils de liaison; alimentations; reseau (Wi-Fi existant suppose)"
 
 
 def main():

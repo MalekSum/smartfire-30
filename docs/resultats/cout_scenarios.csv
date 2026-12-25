@@ -1,5 +1,5 @@
 scenario,materiel_da,cloud_da_par_mois,total_an1_da,etiquette,version,postes_manquants
-S1,19800,687,28044,E,intermediaire,buzzer; LED; cablage; alimentation; reseau
-S2,19800,687,28044,E,intermediaire,buzzer; LED; cablage; alimentation; reseau
-S3,19800,687,28044,E,intermediaire,buzzer; LED; cablage; alimentation; reseau
-S4,19800,687,28044,E,intermediaire,buzzer; LED; cablage; alimentation; reseau
+S1,20685,687,28929,E,intermediaire,fils de liaison; alimentations; reseau (Wi-Fi existant suppose)
+S2,20685,687,28929,E,intermediaire,fils de liaison; alimentations; reseau (Wi-Fi existant suppose)
+S3,20685,687,28929,E,intermediaire,fils de liaison; alimentations; reseau (Wi-Fi existant suppose)
+S4,20685,687,28929,E,intermediaire,fils de liaison; alimentations; reseau (Wi-Fi existant suppose)
