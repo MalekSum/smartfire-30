@@ -35,7 +35,7 @@ Latence aller-retour [M], 100 mesures par scénario sur l'émulateur. On retient
 | S3 (relais MQTT seul) | 2,5 | 4,4 |
 | S4 | 32,6 | 37,3 |
 
-Pour S3, la décision est prise sur l'Edge : sous Wokwi, elle prend environ 99 ms (médiane 98,9 ms, 99 valeurs) [I], mesurés à l'intérieur de l'Edge (de la fin du prétraitement à la fin de la décision, sans trajet réseau). Ce chiffre ne se compare pas aux précédents : c'est un temps du simulateur, et non un aller-retour mesuré sur le PC.
+Pour S3, la décision est prise sur l'Edge : sous Wokwi, elle prend environ 99 ms (médiane 98,9 ms, 99 valeurs) [I], mesurée à l'intérieur de l'Edge (de la fin du prétraitement à la fin de la décision, sans trajet réseau). Ce chiffre ne se compare pas aux précédents : c'est un temps du simulateur, et non un aller-retour mesuré sur le PC.
 
 Volume de données [M], sur 380 s (300 s normales, puis 60 s d'incendie) :
 
@@ -47,6 +47,8 @@ Volume de données [M], sur 380 s (300 s normales, puis 60 s d'incendie) :
 | S4 | 3 127 | environ 4 fois moins |
 
 Énergie [E] : estimation de la charge de l'ESP32 seul à 3,3 V, d'après la fiche technique (v5.3) et des durées d'émission et de réception supposées (50 et 20 ms). Les capteurs, les LED, le buzzer et le régulateur ne sont pas comptés. S1 et S2 : 1 154 mAh par jour ; S3 : 977 ; S4 : 979. Ce sont des estimations, pas des mesures sur la carte.
+
+Coût [E] (Sid Ahmed, `docs/resultats/cout_scenarios.csv`, version intermédiaire) : 20 685 DA de matériel plus 687 DA par mois de Cloud, soit 28 929 DA la première année. Le chiffre est le même pour S1, S2, S3 et S4, car le coût compte le système tel qu'il est construit (mêmes composants dans les quatre cas). Il manque encore les fils de liaison et les alimentations, et le réseau Wi-Fi est supposé existant.
 
 ### 6.3.1 Banc de mesure et protocole (Khelfa)
 
@@ -96,9 +98,11 @@ Latence. Sur ce banc, tout tourne sur le même PC, donc il n'y a pas de temps de
 
 Volume et énergie. S3 et S4 divisent le volume par environ 7 et 4 par rapport à S1 tout en gardant les alertes, et consomment moins (977 et 979 contre 1 154 mAh par jour [E]). C'est l'argument principal en faveur du traitement à l'Edge.
 
+Coût. Il est identique pour les quatre scénarios (28 929 DA la première année [E]) : il ne permet pas de les départager, et le choix repose sur la latence, le volume et l'énergie. Si le Cloud était facturé selon le trafic reçu, S3 et S4 coûteraient moins, mais ce calcul n'a pas été fait.
+
 Robustesse. En T1, toutes les mesures périodiques (QoS 0) sont perdues pendant la coupure du broker, mais toutes les alertes (QoS 1) arrivent, avec un retard égal à la coupure plus la reconnexion. C'est voulu par le contrat : une mesure perdue est remplacée une seconde plus tard, une alerte ne doit pas se perdre. Le tampon du Fog (T3) évite les pertes entre Fog et Cloud, et l'Edge garde son alarme locale et son alerte hors ligne (T4).
 
-Recommandation provisoire. S3 est le meilleur sur la latence, le volume et l'énergie, mais l'Edge y décide seul, sans avis d'un modèle plus gros. S4 garde l'alarme locale de l'Edge (autonomie hors ligne, volume réduit de 75 % par rapport à S1) et ajoute la confirmation du Fog, pour un volume 1,7 fois supérieur à S3 et une énergie quasi identique. Si la règle finale de S4 est confirmée et si le coût par scénario ne change pas la conclusion, S4 est le choix le plus défendable. Cette recommandation est provisoire : elle dépend de la règle de S4 et du coût, qui ne sont pas encore définitifs.
+Recommandation provisoire. S3 est le meilleur sur la latence, le volume et l'énergie, mais l'Edge y décide seul, sans avis d'un modèle plus gros. S4 garde l'alarme locale de l'Edge (autonomie hors ligne, volume réduit de 75 % par rapport à S1) et ajoute la confirmation du Fog, pour un volume 1,7 fois supérieur à S3 et une énergie quasi identique. Si la règle finale de S4 est confirmée, S4 est le choix le plus défendable. Cette recommandation est provisoire : elle dépend de la règle de S4. Le coût, identique pour les quatre scénarios, ne la change pas.
 
 ## 6.5 Limites
 
@@ -111,4 +115,4 @@ Recommandation provisoire. S3 est le meilleur sur la latence, le volume et l'én
 - La qualité vient d'un jeu synthétique facile, et les écarts entre scénarios sont dans la marge d'erreur.
 - La règle finale de S4 est à confirmer.
 - Le rechargement du modèle par le Fog se fait au plus 30 s après la publication, plus le temps de téléchargement (délai écrit en dur dans le code).
-- Le coût par scénario n'est pas encore intégré.
+- Le coût vient d'une version intermédiaire (fils de liaison et alimentations non comptés, Wi-Fi supposé existant) et il est identique pour les quatre scénarios : il ne départage pas les scénarios.
