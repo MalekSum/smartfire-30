@@ -1,0 +1,80 @@
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":181,"ts":1798312437,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 181, "ts": 1798312437, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 37.08}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":182,"ts":1798312438,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 182, "ts": 1798312438, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 28.62}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":183,"ts":1798312439,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 183, "ts": 1798312439, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 26.66}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":184,"ts":1798312440,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 184, "ts": 1798312440, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 28.45}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":185,"ts":1798312441,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 185, "ts": 1798312441, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 37.1}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":186,"ts":1798312442,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 186, "ts": 1798312442, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 29.1}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":187,"ts":1798312443,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 187, "ts": 1798312443, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 28.58}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":188,"ts":1798312444,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 188, "ts": 1798312444, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 29.38}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":189,"ts":1798312445,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 189, "ts": 1798312445, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 27.85}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":190,"ts":1798312446,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 190, "ts": 1798312446, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 30.05}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":191,"ts":1798312447,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 191, "ts": 1798312447, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 28.37}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":192,"ts":1798312448,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 192, "ts": 1798312448, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 28.16}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":193,"ts":1798312449,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 193, "ts": 1798312449, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 28.32}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":194,"ts":1798312450,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 194, "ts": 1798312450, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 26.58}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":195,"ts":1798312451,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 195, "ts": 1798312451, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 38.27}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":196,"ts":1798312452,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 196, "ts": 1798312452, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 40.51}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":197,"ts":1798312453,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 197, "ts": 1798312453, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 31.87}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":198,"ts":1798312454,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 198, "ts": 1798312454, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 27.22}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":199,"ts":1798312455,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 199, "ts": 1798312455, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 39.19}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":200,"ts":1798312456,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 200, "ts": 1798312456, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 40.09}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":201,"ts":1798312457,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 201, "ts": 1798312457, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 25.89}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":202,"ts":1798312458,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 202, "ts": 1798312458, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 38.39}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":203,"ts":1798312459,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 203, "ts": 1798312459, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 28.0}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":204,"ts":1798312460,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 204, "ts": 1798312460, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 31.35}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":205,"ts":1798312461,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 205, "ts": 1798312461, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 26.56}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":206,"ts":1798312462,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 206, "ts": 1798312462, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 29.09}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":207,"ts":1798312463,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 207, "ts": 1798312463, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 39.01}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":208,"ts":1798312464,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 208, "ts": 1798312464, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 25.94}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":209,"ts":1798312465,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 209, "ts": 1798312465, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 27.45}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":210,"ts":1798312466,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 210, "ts": 1798312466, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 26.62}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":211,"ts":1798312467,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 211, "ts": 1798312467, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 37.56}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":212,"ts":1798312468,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 212, "ts": 1798312468, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 26.86}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":213,"ts":1798312469,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 213, "ts": 1798312469, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 27.29}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":214,"ts":1798312470,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 214, "ts": 1798312470, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 29.43}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":215,"ts":1798312471,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 215, "ts": 1798312471, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 26.38}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":216,"ts":1798312472,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 216, "ts": 1798312472, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 27.86}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":217,"ts":1798312473,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 217, "ts": 1798312473, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 28.81}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":218,"ts":1798312474,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 218, "ts": 1798312474, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 26.66}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":219,"ts":1798312475,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 219, "ts": 1798312475, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 37.01}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":220,"ts":1798312476,"mode":"S4","t":77,"h":40,"gaz":3840,"flame":0,"dt":0,"valid":1,"y_edge":2,"a_seuil":1,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 220, "ts": 1798312476, "mode": "S4", "y_fog": 2, "y_edge": 2, "confirme": true, "src": "fog", "mv_fog": 2, "lat_fog_ms": 42.63}
