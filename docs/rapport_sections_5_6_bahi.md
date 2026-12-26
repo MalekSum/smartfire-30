@@ -1,6 +1,6 @@
-# Sections 5 et 6 : volet IA et expérimentations (brouillon Bahi, 20 décembre 2026)
+# Section 5 : volet IA (Bahi, mise à jour du 26 décembre 2026)
 
-Légende : [M] mesuré sur le jeu simulé, [I] mesure indicative (simulateur, jeu externe), [E] valeur d'une source externe. Sauf mention, les valeurs sont des moyennes sur 5 graines (1 à 5) sur le jeu de test.
+Légende : [M] mesuré sur le jeu simulé, [I] mesure indicative (simulateur, jeu externe), [E] valeur estimée par calcul ou issue d'une source externe. Sauf mention, les valeurs sont des moyennes sur 5 graines (1 à 5) sur le jeu de test.
 
 ## 5. Volet IA
 
@@ -60,7 +60,7 @@ Sans `dt`, les incendies manqués doublent. Un bruit de 0,5 °C sur `t` change p
 
 Le script `ia.drift --url`, qui compare aux données d'entraînement, signale aussi t et h en dérive (KS de 0,512 et 0,929 à 0,938) **sans dérive injectée** : un épisode unique de 5 minutes ne représente pas la population d'entraînement (gaz normal du jeu : médiane 383, de 58 à 800 [M]). Un détecteur en ligne doit donc prendre sa référence sur le déploiement lui-même et non sur la population d'entraînement.
 
-**Rechargement du Fog.** Le Fog interroge `/api/modele/version` toutes les 30 s (valeur écrite en dur dans `service.py`) et recharge à chaud quand la version du Fog change. Six essais (même modèle republié sous la version 3, puis 2, en alternance) : 21,6 ; 29,6 ; 30,2 ; 30,1 ; 29,5 ; 30,1 s, soit une moyenne de 28,5 s et un maximum de 30,2 s [M]. La mesure est faite sur le poste et inclut l'interrogation des journaux (environ 1 s). L'objectif « moins de 30 s » n'est donc **pas garanti** : trois essais sur six le dépassent de peu. Un intervalle réglable (par exemple 10 s) le garantirait ; la modification n'est pas faite à la date de ce document.
+**Rechargement du Fog.** Le Fog interroge `/api/modele/version` toutes les 30 s (valeur écrite en dur dans `service.py`) et recharge à chaud quand la version du Fog change. Six essais (même modèle republié sous la version 3, puis 2, en alternance) : 21,6 ; 29,6 ; 30,2 ; 30,1 ; 29,5 ; 30,1 s, soit une moyenne de 28,5 s et un maximum de 30,2 s [M]. La mesure est faite sur le poste et inclut l'interrogation des journaux (environ 1 s). L'objectif « moins de 30 s » n'est donc **pas garanti** : trois essais sur six le dépassent de peu. Le rechargement a lieu jusqu'à 30 s après la publication du modèle, plus le temps de téléchargement. Un intervalle réglable (par exemple 10 s) le garantirait ; la modification n'est pas faite à la date de ce document.
 
 **Versions en service.** `/api/modele/version` renvoie `{"edge":1,"fog":2,"cloud":2}` ; le Fog journalise « Modèle Fog chargé, version 2 » ; l'export du Cloud porte `mv_fog = 2` [M]. Preuves : `docs/resultats/jalon3_preuves_ia.md`.
 
@@ -82,12 +82,6 @@ AUC de chaque variable seule, feu contre fond puis feu contre nuisance : tempér
 - Le modèle Edge compilé impose un nouveau firmware pour changer de version.
 - Performance simulée n'est pas validation terrain : le passage au réel exige des mesures sur capteurs physiques.
 
-## 6. Expérimentations (brouillon, à compléter)
+## 6. Expérimentations
 
-### 6.1 Protocole
-
-Quatre scénarios : S1 (décision au Cloud, `cloud_hgb`), S2 (décision au Fog, `fog_rf`), S3 (décision à l'Edge, `edge_rf`, avec confirmation sur plusieurs mesures) et S4 (alarme locale de l'Edge, puis décision finale du Fog). En S4, le Fog confirme si sa classe est 2 ; une fausse alarme évitée est une alarme du seuil que la décision finale n'a pas retenue. Chaque scénario est évalué sur la qualité (F1 incendie, fausses alarmes, incendies manqués), la latence, la robustesse, l'énergie et le coût.
-
-### 6.2 Résultats
-
-Les preuves de simulation (captures et journaux des scénarios S1 à S4, coupures du Cloud et du Fog) sont dans `simulation/`. Les mesures de latence, réseau, robustesse, énergie et coût ne sont pas encore dans le dépôt à la date de ce brouillon : cette section sera complétée avec `latence.csv`, `reseau.csv`, `robustesse.csv`, `energie.csv` et `cout.csv`, puis avec le `qualite.csv` final. Aucune recommandation n'est écrite avant ces chiffres.
+La section 6 (comparaison des scénarios S1 à S4 : qualité, latence, volume, énergie, coût, robustesse) est dans `docs/rapport/section_6_final_bahi.md`.
