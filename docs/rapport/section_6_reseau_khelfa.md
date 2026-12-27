@@ -1,4 +1,4 @@
-# 6. Expérimentations : latence, réseau et robustesse (brouillon, Khelfa, mis à jour le 23 décembre 2026)
+# 6. Expérimentations : latence, réseau et robustesse (brouillon, Khelfa, mis à jour le 27 décembre 2026)
  
 Partie réseau de la section 6, à intégrer par Bahi avec la qualité des modèles, l'énergie (Rabah) et le coût (Sid Ahmed).
 Étiquettes : [M] mesuré, [I] indicatif (temps du simulateur Wokwi), [E] estimé par calcul.
@@ -71,7 +71,7 @@ l'inférence (61 µs) et `applyDecision()`. Il ne contient ni aller-retour MQTT 
 92,95 et 98,93 ms (49 et 50 valeurs) viendrait du décalage de phase entre `taskAcq` (période 1000 ms) et `taskInfer`
 (100 ms), qui ne sont pas synchronisées ; une trace temporelle plus fine serait nécessaire pour le confirmer. Ces valeurs
 sont des temps du simulateur [I] : elles ne se comparent pas directement aux allers-retours [M] mesurés sur le PC.
-
+ 
 ### Volume de données [M] (`docs/resultats/reseau.csv`)
  
 | Scénario | Durée (s) | Messages reçus | dont mesures + alertes | Octets | Octets/min | Par rapport à S1 [E] |
@@ -140,11 +140,15 @@ le temps de reprise ; le test a été refait en notant l'heure du redémarrage.
   leur rôle lors d'un arrêt du Fog ou d'un redémarrage du broker (T2, T6). Aucun message perdu à 20 messages par seconde
   en local (T5), alors que sur le broker public, la base Wokwi du 19 décembre montre 29 mesures manquantes sur 429 en
   QoS 0 (observation de Rabah, cause non établie) : la perte en QoS 0 dépend du réseau.
-- **Placement.** Ces résultats vont dans le sens du scénario S4 : l'Edge décide et alarme seul (latence minimale,
-  autonomie hors ligne, volume réduit de 75 %), et le Fog confirme et garde les données en tampon. Côté Edge comme
-  côté broker, la même règle se vérifie : les alertes ne se perdent pas (QoS 1 et file prioritaire), les mesures
-  périodiques peuvent se perdre (T1 : 43, T4 : 33), ce qui est accepté par le contrat. [À COMPLÉTER après la
-  décision de Malek sur la règle finale de S4 et les mesures Wokwi.]
+- **Placement.** Ces résultats vont dans le sens du scénario S4. Règle finale retenue par Malek (contrat v1.1) :
+  l'alarme locale (buzzer, LED) vient de l'Edge seul ; `y_final` = 2 seulement si `y_edge` = 2 et `y_fog` = 2, sinon
+  la décision du Fog plafonnée à 1 ; sans résultat du Fog dans le délai, `y_final` = `y_edge` (mode dégradé).
+  Les mesures réseau restent valables avec cette règle : la latence S4 mesurée est celle de la confirmation par le Fog,
+  nécessaire pour obtenir `y_final`, et le volume ne dépend que de la règle d'émission de l'Edge. Côté réseau, S4 garde
+  l'autonomie de l'Edge (alarme hors ligne, T4), réduit le volume de 75 % par rapport à S1, et la même règle se vérifie
+  partout : les alertes ne se perdent pas (QoS 1 et file prioritaire), les mesures périodiques peuvent se perdre
+  (T1 : 43, T4 : 33), ce qui est accepté par le contrat. La comparaison de qualité avec cette règle est dans la
+  section 6 finale (Bahi).
  
 ## Limites de la simulation (partie réseau)
  
