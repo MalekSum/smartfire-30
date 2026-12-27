@@ -1,0 +1,8 @@
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":40,"ts":1798312296,"mode":"S4","t":24.9,"h":40,"gaz":383,"flame":0,"dt":0,"valid":1,"y_edge":0,"a_seuil":0,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 40, "ts": 1798312296, "mode": "S4", "y_fog": 0, "y_edge": 0, "confirme": false, "src": "fog", "mv_fog": 2, "lat_fog_ms": 89.78}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":50,"ts":1798312306,"mode":"S4","t":24.9,"h":40,"gaz":383,"flame":0,"dt":0,"valid":1,"y_edge":0,"a_seuil":0,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 50, "ts": 1798312306, "mode": "S4", "y_fog": 0, "y_edge": 0, "confirme": false, "src": "fog", "mv_fog": 2, "lat_fog_ms": 28.61}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":60,"ts":1798312316,"mode":"S4","t":24.9,"h":40,"gaz":383,"flame":0,"dt":0,"valid":1,"y_edge":0,"a_seuil":0,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 60, "ts": 1798312316, "mode": "S4", "y_fog": 0, "y_edge": 0, "confirme": false, "src": "fog", "mv_fog": 2, "lat_fog_ms": 41.26}
+m2i2a/equipe30/edge/capteurs {"id":"edge30-wokwi","seq":70,"ts":1798312326,"mode":"S4","t":24.9,"h":40,"gaz":383,"flame":0,"dt":0,"valid":1,"y_edge":0,"a_seuil":0,"mv":1}
+m2i2a/equipe30/fog/resultats {"seq": 70, "ts": 1798312326, "mode": "S4", "y_fog": 0, "y_edge": 0, "confirme": false, "src": "fog", "mv_fog": 2, "lat_fog_ms": 39.83}
