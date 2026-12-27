@@ -1,13 +1,13 @@
 # SmartFire-30 : Contrat commun (v1.1)
 
-Équipe SmartFire n°30 · M2 I2A · UMBB · Module Systèmes Embarqués et IoT (Dr. Djerbi) · Version 1.1 du 6 décembre 2026 (v1.0 du 7 novembre 2026)
+Équipe SmartFire n°30 · M2 I2A · UMBB · Module Systèmes Embarqués et IoT (Dr. Djerbi) · Version 1.1 du 27 décembre 2026 (v1.0 du 7 novembre 2026)
 
 ## Journal des changements
 
 | Version | Date | Qui | Pourquoi |
 |---|---|---|---|
 | v1.0 | 2026-11-07 | Hammache | Version initiale |
-| v1.1 | 2026-12-06 | Hammache | (1) `valid` vaut aussi 0 pendant la préchauffe du MQ-2 (sinon les premières mesures du capteur de gaz faussent la décision). (2) Précision sur la plage de `t` sous Wokwi : le DHT22 simulé est limité à sa plage réelle, le reste du projet garde la plage du contrat. (3) Le « battement » du scénario S3 est un message de mesure ordinaire sur `edge/capteurs`. (4) Les variables `MQTT_TLS`, `MQTT_CA` et `CLOUD_URL`, déjà utilisées dans le dépôt, sont ajoutées à la liste de configuration. (5) La valeur `gaz` publiée par l'Edge sous Wokwi est étalonnée à deux points vers l'échelle du jeu de données (modèle `model.h` v1 inchangé). (6) Définition de la décision finale du scénario S4 (Edge ET Fog pour `y_final`, alarme locale par l'Edge seul). |
+| v1.1 | 2026-12-27 | Hammache | (1) `valid` vaut aussi 0 pendant la préchauffe du MQ-2 (sinon les premières mesures du capteur de gaz faussent la décision). (2) Précision sur la plage de `t` sous Wokwi : le DHT22 simulé est limité à sa plage réelle, le reste du projet garde la plage du contrat. (3) Le « battement » du scénario S3 est un message de mesure ordinaire sur `edge/capteurs`. (4) Les variables `MQTT_TLS`, `MQTT_CA` et `CLOUD_URL`, déjà utilisées dans le dépôt, sont ajoutées à la liste de configuration. (6) `y_final` est défini en S4 (Edge ET Fog pour l'alerte confirmée ; l'alarme locale reste celle de l'Edge). (5) La valeur `gaz` publiée par l'Edge sous Wokwi est étalonnée à deux points vers l'échelle du jeu de données (modèle `model.h` v1 inchangé). (6) Définition de la décision finale du scénario S4 (Edge ET Fog pour `y_final`, alarme locale par l'Edge seul). (7) Mesure invalide : si `valid = 0`, `y_edge = -1` et `y_final = -1` dans tous les scénarios. (8) Précisions : `confirme = (y_fog == 2)` ; la fausse alarme évitée exclut les mesures invalides. |
 
 ---
 
@@ -76,8 +76,11 @@ Le scénario actif est choisi par un message MQTT retained sur `m2i2a/equipe30/e
 
 **Battement (S3, v1.1) :** le battement est un message de mesure ordinaire sur `edge/capteurs` (format de la section 4, `y_edge` renseigné), publié toutes les 10 s tant que `y_edge = 0`.
 
-**Décision finale en S4 (v1.1) :** l'alarme locale (buzzer et LED) est déclenchée par l'Edge seul, avec la règle de la section 3. La décision finale enregistrée est `y_final = 2` si `y_edge = 2` **et** `y_fog = 2` (`confirme = 1`) ; sinon `y_final` vaut la décision du Fog plafonnée à 1. Les désaccords Edge/Fog sont comptés séparément. Si aucun résultat du Fog n'est accepté dans le délai, `y_final = y_edge` (mode dégradé). Pour les métriques d'alarme, seule la condition `y_final = 2` compte.
+**Décision finale en S4 (v1.1) :** l'alarme locale (buzzer et LED) est déclenchée par l'Edge seul, avec la règle de la section 3. La décision finale enregistrée est `y_final = 2` si `y_edge = 2` **et** `y_fog = 2` ; sinon `y_final` vaut la décision du Fog plafonnée à 1. Les désaccords Edge/Fog sont comptés séparément. Si aucun résultat du Fog n'est accepté dans le délai, `y_final = y_edge` (mode dégradé). Pour les métriques d'alarme, seule la condition `y_final = 2` compte. Le champ `confirme` reste défini par `confirme = (y_fog == 2)`.
 
+**Mesure invalide (v1.1) :** si `valid = 0`, aucun modèle n'est appliqué, `y_edge = -1` et `y_final = -1` dans tous les scénarios (en S3, `y_final = y_edge = -1`). Cette règle prime sur le mode dégradé. L'alarme locale n'est pas déclenchée par une mesure invalide, et la mesure est exclue des métriques d'alarme.
+
+**Décision finale en S4 (v1.1) :** l'alarme locale (buzzer + LED) reste la décision de l'Edge (`n_confirm = 2`), sans dépendre du Fog. Le Fog ne peut que confirmer ou infirmer une alerte de l'Edge, il n'en crée pas à lui seul. `y_final = 2` si et seulement si `y_edge = 2` ET `y_fog = 2` (alerte confirmée) ; sinon `y_final = y_fog` si `y_fog != 2`, et `y_final = y_edge` si `y_fog = 2` (désaccord, relevé dans les statistiques). Si `valid = 0`, `y_final = -1`. Les métriques de S4 distinguent l'alarme locale (délai de détection, incendies manqués : celles de l'Edge) et l'alerte confirmée (fausses alarmes, selon `y_final`) ; la variante « Fog seul » (`y_final = y_fog`) est reportée comme analyse de sensibilité.
 
 ## 3. Classes et règle d'alarme
 
@@ -87,7 +90,7 @@ Le scénario actif est choisi par un message MQTT retained sur `m2i2a/equipe30/e
 
 **Règle d'alarme locale :** l'alarme s'active quand la décision vaut 2 sur `n_confirm = 2` fenêtres consécutives, et se désactive après 10 fenêtres consécutives sans décision 2. Alarme = buzzer + LED rouge.
 
-**Fausse alarme évitée (indicateur du dashboard) :** mesure où `a_seuil = 1` et `y_final != 2`.
+**Fausse alarme évitée (indicateur du dashboard) :** mesure où `a_seuil = 1` et `y_final` vaut 0 ou 1 (les mesures invalides, `y_final = -1`, sont exclues).
 
 ## 4. Contrat de données
 
@@ -111,7 +114,7 @@ Le scénario actif est choisi par un message MQTT retained sur `m2i2a/equipe30/e
 | flame | entier | 0 ou 1 | 1 = flamme détectée (vote majoritaire sur 3 mesures) |
 | dt | réel | °C par seconde | (t(n) - t(n-5)) / 5, 0 pendant les 5 premières secondes |
 | valid | entier | 0 ou 1 | 0 si un capteur est hors plage ou figé, ou pendant la préchauffe du MQ-2 (v1.1) ; les modèles sont alors ignorés et l'alarme locale n'est pas déclenchée par le modèle. Durée de préchauffe : à reporter ici par Rabah (valeur, source et date de consultation, étiquette [I]) |
-| y_edge | entier | -1, 0, 1, 2 | -1 = non calculé (S1, S2) |
+| y_edge | entier | -1, 0, 1, 2 | -1 = non calculé (S1, S2) ou mesure invalide (`valid = 0`) |
 | a_seuil | entier | 0 ou 1 | détecteur classique |
 | mv | entier | 1, 2... | version du modèle Edge |
 | y_true | entier | 0, 1, 2 | optionnel, envoyé seulement par les émulateurs et le rejeu (évaluation en simulation) |
