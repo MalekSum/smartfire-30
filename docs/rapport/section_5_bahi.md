@@ -81,7 +81,3 @@ AUC de chaque variable seule, feu contre fond puis feu contre nuisance : tempér
 - Une seule graine pour le modèle déployé ; le tableau est sur 5 graines.
 - Le modèle Edge compilé impose un nouveau firmware pour changer de version.
 - Performance simulée n'est pas validation terrain : le passage au réel exige des mesures sur capteurs physiques.
-
-## 6. Expérimentations
-
-La section 6 (comparaison des scénarios S1 à S4 : qualité, latence, volume, énergie, coût, robustesse) est dans `docs/rapport/section_6_final_bahi.md`.
