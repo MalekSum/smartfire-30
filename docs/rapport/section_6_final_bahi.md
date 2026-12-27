@@ -4,23 +4,27 @@ Légende : [M] mesuré, [I] indicatif (temps du simulateur Wokwi), [E] estimé p
 
 ## 6.1 Protocole
 
-Quatre scénarios sont comparés. S1 : la décision est prise au Cloud (cloud_hgb). S2 : elle est prise au Fog (fog_rf). S3 : elle est prise à l'Edge (edge_rf), avec une confirmation sur deux décisions « incendie » de suite. S4 : l'Edge déclenche l'alarme locale, puis le Fog donne la décision finale. En S4, le Fog confirme si sa classe est 2. Une fausse alarme évitée est une alarme du détecteur à seuil que la décision finale n'a pas retenue.
+Quatre scénarios sont comparés. S1 : la décision est prise au Cloud (cloud_hgb). S2 : elle est prise au Fog (fog_rf). S3 : elle est prise à l'Edge (edge_rf), avec une confirmation sur deux décisions « incendie » de suite. S4 : l'Edge déclenche l'alarme locale (buzzer, LED) seul, avec la règle habituelle de deux décisions « incendie » de suite, puis la décision finale `y_final` est calculée avec le Fog (règle du contrat v1.1, décidée par Malek) : `y_final` = 2 si `y_edge` = 2 et `y_fog` = 2, sinon la décision du Fog plafonnée à 1 ; sans résultat du Fog dans le délai, `y_final` = `y_edge` (mode dégradé). Une fausse alarme évitée est une alarme du détecteur à seuil que la décision n'a pas retenue.
 
 Chaque scénario est comparé sur la qualité (F1 incendie, fausses alarmes, délai de détection), la latence, le volume de données, la robustesse, l'énergie et le coût. La qualité vient de `ia/scenarios_qualite.py`. La latence et le volume viennent des mesures de Khelfa sur l'émulateur, l'énergie de l'estimation de Rabah. Le tout est réuni par `ia/scenarios_agregation.py` dans `docs/resultats/scenarios_synthese.csv`.
 
-Un point reste à confirmer avec Malek : la règle de décision finale de S4. Dans mes calculs, la décision finale est celle du Fog seul, donc la qualité de S4 est identique à celle de S2 par construction. Si la règle retenue est « l'Edge et le Fog sont d'accord », cette ligne sera recalculée.
+La règle de S4 est recalculée hors ligne à partir des décisions de l'Edge et du Fog sur les mêmes lignes de test. Comme demandé par Malek, la variante « le Fog décide seul » est gardée comme test de sensibilité. Le mode dégradé (pas de résultat du Fog) n'est pas simulé hors ligne.
 
 ## 6.2 Qualité [M]
 
 | Scénario | F1 incendie | Fausses alarmes | Délai de détection (s) |
 |---|---|---|---|
-| Détecteur à seuil (gaz ≥ 2000) | 0,776 | 0,101 | 21,2 |
+| Détecteur à seuil (gaz ≥ 2000) | 0,776 ± 0,055 | 0,101 | 21,2 |
 | S1 Cloud | 0,963 ± 0,025 | 0,009 | 2,16 |
 | S2 Fog | 0,968 ± 0,026 | 0,007 | 1,99 |
 | S3 Edge | 0,971 ± 0,023 | 0,005 | 2,23 |
-| S4 hybride (Fog seul, à confirmer) | 0,968 ± 0,026 | 0,007 | 1,99 |
+| S4 alarme locale (Edge seul, comme S3) | 0,971 ± 0,023 | 0,005 | 2,23 |
+| S4 décision finale (Edge ET Fog) | 0,968 ± 0,023 | 0,004 | 2,41 |
+| S4 variante « Fog seul » (sensibilité) | 0,968 ± 0,026 | 0,007 | 1,99 |
 
-Les trois modèles sont bien meilleurs que le seuil, qui déclenche de fausses alarmes dans 10 % des cas contre moins de 1 % pour les modèles. Entre S1, S2 et S3, l'écart de F1 (0,963 à 0,971) est plus petit que la variation d'une graine à l'autre (environ 0,025) : ils détectent aussi bien. En S4, le Fog annule en moyenne 20,5 % (± 12,1) des fausses alarmes de l'Edge et 0,7 % de ses vraies alarmes. Il n'apporte donc pas de gain net de qualité sur ces données, ce qui est normal pour un jeu synthétique facile.
+Les trois modèles sont bien meilleurs que le seuil, qui déclenche de fausses alarmes dans 10 % des cas contre moins de 1 % pour les modèles. Entre S1, S2 et S3, l'écart de F1 (0,963 à 0,971) est plus petit que la variation d'une graine à l'autre (environ 0,025) : ils détectent aussi bien.
+
+S4 avec la règle « Edge ET Fog » donne un F1 de 0,968 et 0,004 de fausses alarmes, contre 0,971 et 0,005 pour S3 : la différence est dans la marge d'erreur, donc nous ne pouvons pas dire que S4 réduit les fausses alarmes par rapport à S3. Le délai de détection est un peu plus long (2,41 s contre 2,23 s) et la part d'incendies manqués passe de 0,043 à 0,050, parce que la décision finale exige l'accord des deux modèles. Le Fog annule en moyenne 20,5 % (± 12,1) des fausses alarmes de l'Edge et 0,7 % de ses vraies alarmes. Comme l'alarme locale vient de l'Edge seul, S4 ne réduit pas les fausses alarmes au buzzer par rapport à S3 : il réduit seulement les fausses alertes confirmées, et cette réduction n'est pas mesurable ici, car l'Edge n'en produit déjà presque pas sur ce jeu synthétique facile. Les fausses alarmes confirmées (deux décisions de suite) sont de 0,003 pour S3 et pour S4. La variante « Fog seul » donne les mêmes résultats que S2.
 
 ## 6.3 Latence, volume, énergie et robustesse
 
@@ -46,9 +50,9 @@ Volume de données [M], sur 380 s (300 s normales, puis 60 s d'incendie) :
 | S3 | 1 845 | environ 7 fois moins |
 | S4 | 3 127 | environ 4 fois moins |
 
-Énergie [E] : estimation de la charge de l'ESP32 seul à 3,3 V, d'après la fiche technique (v5.3) et des durées d'émission et de réception supposées (50 et 20 ms). Les capteurs, les LED, le buzzer et le régulateur ne sont pas comptés. S1 et S2 : 1 154 mAh par jour ; S3 : 977 ; S4 : 979. Ce sont des estimations, pas des mesures sur la carte.
+Énergie [E] : estimation de la charge de l'ESP32 seul à 3,3 V, d'après la fiche technique (v5.3) et des durées d'émission et de réception supposées (50 et 20 ms). Les capteurs, les LED, le buzzer et le régulateur ne sont pas comptés. S1 et S2 : 1 154 mAh par jour ; S3 : 977 ; S4 : 979 (situation normale, `y_edge` = 0). Ce sont des estimations, pas des mesures sur la carte.
 
-Coût [E] (Sid Ahmed, `docs/resultats/cout_scenarios.csv`, version intermédiaire) : 20 685 DA de matériel plus 687 DA par mois de Cloud, soit 28 929 DA la première année. Le chiffre est le même pour S1, S2, S3 et S4, car le coût compte le système tel qu'il est construit (mêmes composants dans les quatre cas). Il manque encore les fils de liaison et les alimentations, et le réseau Wi-Fi est supposé existant.
+Coût [E] (Sid Ahmed, `docs/resultats/cout_scenarios.csv`, version finale) : 20 685 DA de matériel plus 687 DA par mois de Cloud, soit 28 929 DA la première année. Le chiffre est le même pour S1, S2, S3 et S4, car le coût compte le système tel qu'il est construit (mêmes composants dans les quatre cas). Les fils de liaison et les alimentations ne sont pas comptés, et le réseau Wi-Fi est supposé existant. Le Cloud est chiffré au forfait mensuel (VPS) et le volume du Fog vers le Cloud n'a pas été mesuré à part, donc le coût Cloud ne varie pas avec le scénario.
 
 ### 6.3.1 Banc de mesure et protocole (Khelfa)
 
@@ -92,7 +96,7 @@ Deux essais ont été refaits après une première interprétation erronée : T1
 
 ## 6.4 Discussion et recommandation provisoire
 
-Qualité. Les trois couches détectent aussi bien, donc le choix se fait sur le reste.
+Qualité. Les trois couches détectent aussi bien, et S4 avec la règle « Edge ET Fog » ne fait pas mieux que S3 sur ce jeu : le choix se fait donc sur le reste.
 
 Latence. Sur ce banc, tout tourne sur le même PC, donc il n'y a pas de temps de transmission réseau : les écarts viennent du traitement de chaque couche. S1 (23,4 ms) paraît plus rapide que S2 (34,8 ms). Une hypothèse est un calcul plus long pour le modèle du Fog, mais cela n'est pas mesuré à part, et dans un vrai déploiement S1 ajouterait le trajet Internet vers le Cloud. S3 est le plus rapide (2,5 ms), car le Fog ne calcule rien (c'est l'aller-retour MQTT seul ; la décision elle-même est prise sur l'Edge, environ 99 ms [I]), et S4 est proche de S2, car le Fog confirme avec le même modèle.
 
@@ -102,7 +106,7 @@ Coût. Il est identique pour les quatre scénarios (28 929 DA la première anné
 
 Robustesse. En T1, toutes les mesures périodiques (QoS 0) sont perdues pendant la coupure du broker, mais toutes les alertes (QoS 1) arrivent, avec un retard égal à la coupure plus la reconnexion. C'est voulu par le contrat : une mesure perdue est remplacée une seconde plus tard, une alerte ne doit pas se perdre. Le tampon du Fog (T3) évite les pertes entre Fog et Cloud, et l'Edge garde son alarme locale et son alerte hors ligne (T4).
 
-Recommandation provisoire. S3 est le meilleur sur la latence, le volume et l'énergie, mais l'Edge y décide seul, sans avis d'un modèle plus gros. S4 garde l'alarme locale de l'Edge (autonomie hors ligne, volume réduit de 75 % par rapport à S1) et ajoute la confirmation du Fog, pour un volume 1,7 fois supérieur à S3 et une énergie quasi identique. Si la règle finale de S4 est confirmée, S4 est le choix le plus défendable. Cette recommandation est provisoire : elle dépend de la règle de S4. Le coût, identique pour les quatre scénarios, ne la change pas.
+Recommandation provisoire. Sur les critères mesurés, S3 est le meilleur compromis : même qualité que les autres, latence, volume et énergie les plus faibles. S4 garde la même alarme locale que S3 et ajoute la confirmation du Fog, pour un volume 1,7 fois supérieur à S3, une énergie quasi identique, un délai un peu plus long et aucun gain de qualité mesuré. Son intérêt est donc ailleurs : un second avis indépendant (les désaccords Edge/Fog sont comptés à part), un modèle plus gros qui peut être mis à jour sans reflasher l'Edge, et une décision finale enregistrée au Cloud. Nous recommandons S3 si la priorité est la sobriété, et S4 si la priorité est la sûreté et la supervision. Le coût, identique pour les quatre scénarios, ne tranche pas. Cette recommandation reste provisoire et à valider avec l'équipe, car elle repose sur un jeu synthétique facile où l'Edge fait déjà presque aucune erreur.
 
 ## 6.5 Limites
 
@@ -113,6 +117,6 @@ Recommandation provisoire. S3 est le meilleur sur la latence, le volume et l'én
 - Une seule série de 100 mesures par scénario, non répétée à d'autres moments.
 - L'énergie est une estimation de l'ESP32 seul, avec des durées supposées.
 - La qualité vient d'un jeu synthétique facile, et les écarts entre scénarios sont dans la marge d'erreur.
-- La règle finale de S4 est à confirmer.
+- La règle de S4 (contrat v1.1) est évaluée hors ligne ; le mode dégradé (pas de résultat du Fog) n'est pas simulé, et aucun essai en ligne avec cette règle n'a été fait avant le gel (le service du Fog n'a pas été modifié). Les mesures réseau restent valables, car le volume ne dépend que de la règle d'émission de l'Edge.
 - Le rechargement du modèle par le Fog se fait au plus 30 s après la publication, plus le temps de téléchargement (délai écrit en dur dans le code).
-- Le coût vient d'une version intermédiaire (fils de liaison et alimentations non comptés, Wi-Fi supposé existant) et il est identique pour les quatre scénarios : il ne départage pas les scénarios.
+- Le coût est identique pour les quatre scénarios (fils de liaison et alimentations non comptés, Wi-Fi supposé existant, Cloud au forfait) : il ne départage pas les scénarios.

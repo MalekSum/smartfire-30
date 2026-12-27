@@ -9,8 +9,8 @@ Sources: quality [M] offline, 5 seeds (ia.scenarios_qualite); latency [M] median
 energy [E] nominal estimates from datasheet hypotheses (Rabah), not measurements.
 cout.csv is a per-component price table: it is not merged here (needs a per-scenario bill of materials).
 
-S4 quality = the "S4_finale" rows of scenarios_qualite.csv, i.e. the decisions of the Fog after the Edge alert
-(assumption "Fog alone", to be confirmed). Latency rows are filtered on source == "emulateur" (Wokwi rows are
+S4 quality = the "S4_edge_et_fog" rows of scenarios_qualite.csv (contract v1.1: y_final = 2 if y_edge == 2 and
+y_fog == 2, otherwise the Fog decision capped at 1). The variant "S4_fog_seul" is printed as a sensitivity check. Latency rows are filtered on source == "emulateur" (Wokwi rows are
 reported separately). The script stops if a scenario does not have exactly N_SEEDS quality rows or exactly one row
 in the latency, network and energy files.
 """
@@ -28,7 +28,7 @@ import pandas as pd
 
 log = logging.getLogger("scenarios_agregation")
 RES = Path("docs") / "resultats"
-QUALITY_ROW = {"S1": "S1_cloud", "S2": "S2_fog", "S3": "S3_edge", "S4": "S4_finale"}
+QUALITY_ROW = {"S1": "S1_cloud", "S2": "S2_fog", "S3": "S3_edge", "S4": "S4_edge_et_fog"}
 SCENARIOS = list(QUALITY_ROW)
 LABELS = {"S1": "S1 Cloud", "S2": "S2 Fog", "S3": "S3 Edge", "S4": "S4 hybride"}
 N_SEEDS = 5
@@ -109,7 +109,11 @@ def main() -> int:
         print(f"  {s} : reseau x{ref.loc[s, 'octets_par_min'] / ref.loc['S3', 'octets_par_min']:.1f}, "
               f"energie x{ref.loc[s, 'mah_par_jour'] / ref.loc['S3', 'mah_par_jour']:.2f}, "
               f"latence mediane x{ref.loc[s, 'latence_mediane_ms'] / ref.loc['S3', 'latence_mediane_ms']:.1f}")
-    print("note: qualite S4 = decisions finales du Fog (hypothese a confirmer), donc egale a S2 par construction")
+    q = load("scenarios_qualite.csv")
+    for name in ("S4_edge_et_fog", "S4_fog_seul"):
+        d = q[q["scenario"] == name]
+        print(f"S4 {name:15s}: F1 {d['f1_incendie'].mean():.4f} +/- {d['f1_incendie'].std():.4f}, "
+              f"fausses alarmes {d['taux_fausses_alarmes'].mean():.4f}, delai {d['delai_detection_s'].mean():.2f} s")
     checks = {"4 scenarios": len(t) == 4, "no missing value": not t.isna().any().any()}
     for name, ok in checks.items():
         print(f"{'OK  ' if ok else 'FAIL'} {name}")
