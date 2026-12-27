@@ -140,15 +140,17 @@ le temps de reprise ; le test a été refait en notant l'heure du redémarrage.
   leur rôle lors d'un arrêt du Fog ou d'un redémarrage du broker (T2, T6). Aucun message perdu à 20 messages par seconde
   en local (T5), alors que sur le broker public, la base Wokwi du 19 décembre montre 29 mesures manquantes sur 429 en
   QoS 0 (observation de Rabah, cause non établie) : la perte en QoS 0 dépend du réseau.
-- **Placement.** Ces résultats vont dans le sens du scénario S4. Règle finale retenue par Malek (contrat v1.1) :
-  l'alarme locale (buzzer, LED) vient de l'Edge seul ; `y_final` = 2 seulement si `y_edge` = 2 et `y_fog` = 2, sinon
-  la décision du Fog plafonnée à 1 ; sans résultat du Fog dans le délai, `y_final` = `y_edge` (mode dégradé).
+- **Placement.** Règle finale de S4 retenue par Malek (contrat v1.1) : l'alarme locale (buzzer, LED) vient de l'Edge
+  seul ; `y_final` = 2 seulement si `y_edge` = 2 et `y_fog` = 2, sinon la décision du Fog plafonnée à 1 ; sans résultat
+  du Fog dans le délai, `y_final` = `y_edge` (mode dégradé). Dans le firmware actuel, le résultat du Fog est seulement
+  journalisé : il n'annule pas une alarme déjà active (confirmé par Rabah) ; `y_final` est calculé hors ligne (Bahi).
   Les mesures réseau restent valables avec cette règle : la latence S4 mesurée est celle de la confirmation par le Fog,
-  nécessaire pour obtenir `y_final`, et le volume ne dépend que de la règle d'émission de l'Edge. Côté réseau, S4 garde
-  l'autonomie de l'Edge (alarme hors ligne, T4), réduit le volume de 75 % par rapport à S1, et la même règle se vérifie
-  partout : les alertes ne se perdent pas (QoS 1 et file prioritaire), les mesures périodiques peuvent se perdre
-  (T1 : 43, T4 : 33), ce qui est accepté par le contrat. La comparaison de qualité avec cette règle est dans la
-  section 6 finale (Bahi).
+  et le volume ne dépend que de la règle d'émission de l'Edge. Côté réseau, S3 et S4 sont les meilleurs choix : ils
+  gardent l'autonomie de l'Edge (alarme hors ligne, T4) et réduisent le volume de 85 % et 75 % par rapport à S1 ; S4
+  coûte 1,7 fois le volume de S3 pour ajouter la confirmation du Fog. Partout, la même règle se vérifie : les alertes ne
+  se perdent pas (QoS 1 et file prioritaire), les mesures périodiques peuvent se perdre (T1 : 43, T4 : 33), ce qui est
+  accepté par le contrat. La recommandation finale (S3 pour la sobriété, S4 pour la sûreté et la supervision) est dans
+  la section 6 finale (Bahi).
  
 ## Limites de la simulation (partie réseau)
  
