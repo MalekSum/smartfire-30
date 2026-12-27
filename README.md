@@ -56,4 +56,4 @@ Arrêt : docker compose stop. Ne pas utiliser "down -v" (efface la base et le ta
 - **Étiquettes** : [M] mesuré, [I] indicatif (simulateur), [E] estimé par calcul (énergie, coût).
 - **Écarts attendus sur du matériel réel** : temps d'inférence, consommation, bruit et dérive des capteurs, qualité du réseau.
 - **Menaces à la validité** : données synthétiques, peu de répétitions, latence réseau mesurée avec l'émulateur, broker public partagé et sans authentification.
-- **Passage au réel** : câbler les capteurs sur un ESP32, calibrer le MQ-2, collecter des données réelles, réentraîner, mesurer la latence et la consommation, activer TLS et l'authentification.
+- **Passage au réel** : câbler les capteurs sur un ESP32, calibrer le MQ-2, collecter des données réelles, réentraîner, mesurer la latence et la consommation, garder TLS et l'authentification actifs par défaut (mode sécurisé déjà disponible : docker-compose.secure.yml, voir tools/README.md).

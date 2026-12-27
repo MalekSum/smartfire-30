@@ -26,7 +26,7 @@ def main():
         # Step 3: first-year total = hardware + 12 months of hosting
         out.append({"scenario": s, "materiel_da": round(hardware), "cloud_da_par_mois": round(monthly),
                     "total_an1_da": round(hardware + 12 * monthly), "etiquette": "E",
-                    "version": "intermediaire", "postes_manquants": MISSING})
+                    "version": "final", "postes_manquants": MISSING})
 
     # Step 4: write one row per scenario
     with open(RES / "cout_scenarios.csv", "w", encoding="utf-8", newline="") as f:

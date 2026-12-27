@@ -40,7 +40,7 @@ Captures du dashboard (dossier simulation/captures, légendes déduites des noms
 
 Remarques sur les captures : sur la figure 4.4, les compteurs et les versions de modèles ne s'affichent plus, mais la décision d'incendie confirmée par le Fog reste visible. Deux anomalies sont observées, sans cause établie : le statut Edge affiche « offline » sur les quatre vues alors que des mesures arrivent, et le panneau Alertes ne montre pas l'incendie affiché à 18:16.
 
-Le compteur « fausses alarmes évitées » est calculé par l'API (GET /api/stats) comme le nombre de lignes où a_seuil = 1 (détecteur classique à seuil) et y_final vaut 0 ou 1 (décision finale sans incendie).
+Le compteur « fausses alarmes évitées » est calculé par l'API (GET /api/stats) comme le nombre de lignes où a_seuil = 1 (détecteur classique à seuil) et y_final vaut 0 ou 1 (décision finale sans incendie). Ce compteur utilise y_final, la décision du Fog (en S3, y_final reprend y_edge). Il compte des mesures, sans vérité terrain, et compare la décision finale au détecteur à seuil, pas à l'alarme locale de l'Edge. Il diffère donc de l'indicateur S4 de la section 6 (part des fausses alarmes de l'Edge annulées par le Fog).
 
 ### 4.3 Limites
 

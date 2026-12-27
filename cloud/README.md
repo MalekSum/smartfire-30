@@ -30,7 +30,7 @@ Documentation automatique : http://localhost:8000/docs
 
 ## Base de données
 Table mesures : id (numéro de ligne automatique), recu_at, ts, seq, mode, t, h, gaz, flame, dt, valid, y_edge, a_seuil, y_fog, y_final, confirme, mv_edge, mv_fog, y_true. Index sur ts.
-Fausse alarme évitée : a_seuil = 1 et y_final vaut 0 ou 1.
+Fausse alarme évitée : a_seuil = 1 et y_final vaut 0 ou 1. Ce compteur utilise y_final, la décision du Fog (en S3, y_final reprend y_edge). Il compte des mesures, sans vérité terrain, et compare la décision finale au détecteur à seuil, pas à l'alarme locale de l'Edge. Il diffère donc de l'indicateur S4 de la section 6 (part des fausses alarmes de l'Edge annulées par le Fog).
 
 ## Limites connues
 - Garantie "au moins une fois" : si la réponse du Cloud se perd, le Fog renvoie la mesure et un doublon est possible.
