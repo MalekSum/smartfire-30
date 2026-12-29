@@ -1,0 +1,304 @@
+{
+  "info": {
+    "name": "SmartFire-30 API Cloud (E5)",
+    "description": "Tests REST de l'API Cloud (contrat v1.1, section 6). La cle API n'est pas dans ce fichier : elle vient de l'environnement Postman (variable apiKey), a remplir localement avec CLOUD_API_KEY du .env.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 GET /api/health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "health"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"ok = true\", () => pm.expect(pm.response.json().ok).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 GET /api/modele/version",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/modele/version",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "modele",
+            "version"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"3 couches\", () => pm.expect(pm.response.json()).to.have.all.keys(\"edge\",\"fog\",\"cloud\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 GET /api/stats",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/stats",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "stats"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"champ total\", () => pm.expect(pm.response.json()).to.have.property(\"total\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 GET /api/export",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/export?limit=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "export"
+          ],
+          "query": [
+            {
+              "key": "limit",
+              "value": "10"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"statut 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 POST /api/infer (avec cle)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/infer",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "infer"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"edge30-emul\",\n  \"seq\": 1042,\n  \"ts\": 1767225600,\n  \"mode\": \"S2\",\n  \"t\": 60,\n  \"h\": 20,\n  \"gaz\": 3500,\n  \"flame\": 1,\n  \"dt\": 2.0,\n  \"valid\": 1,\n  \"y_edge\": -1,\n  \"a_seuil\": 1,\n  \"mv\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"champ y\", () => pm.expect(pm.response.json()).to.have.property(\"y\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 POST /api/mesures (avec cle)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/mesures",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "mesures"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"edge30-emul\",\n  \"seq\": 1042,\n  \"ts\": 1767225600,\n  \"mode\": \"S2\",\n  \"t\": 60,\n  \"h\": 20,\n  \"gaz\": 3500,\n  \"flame\": 1,\n  \"dt\": 2.0,\n  \"valid\": 1,\n  \"y_edge\": -1,\n  \"a_seuil\": 1,\n  \"mv\": 1,\n  \"y_fog\": 2,\n  \"y_final\": 2,\n  \"confirme\": 1,\n  \"mv_fog\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"statut 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 POST /api/infer SANS cle -> 401",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/infer",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "infer"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"edge30-emul\",\n  \"seq\": 1042,\n  \"ts\": 1767225600,\n  \"mode\": \"S2\",\n  \"t\": 60,\n  \"h\": 20,\n  \"gaz\": 3500,\n  \"flame\": 1,\n  \"dt\": 2.0,\n  \"valid\": 1,\n  \"y_edge\": -1,\n  \"a_seuil\": 1,\n  \"mv\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"statut 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 POST /api/mesures SANS cle -> 401",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/mesures",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "mesures"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"edge30-emul\",\n  \"seq\": 1042,\n  \"ts\": 1767225600,\n  \"mode\": \"S2\",\n  \"t\": 60,\n  \"h\": 20,\n  \"gaz\": 3500,\n  \"flame\": 1,\n  \"dt\": 2.0,\n  \"valid\": 1,\n  \"y_edge\": -1,\n  \"a_seuil\": 1,\n  \"mv\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"statut 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    }
+  ]
+}

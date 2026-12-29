@@ -116,5 +116,16 @@ Outil : Claude (Anthropic)
   - [x] tests REST avec `CLOUD_API_KEY` définie (`docs/resultats/rest_tests.txt`) : `health` et `stats` répondent, `infer` donne
     `{"y": 2, "mv": 2}`, écriture et inférence sans clé refusées (HTTP 401), 10 écritures du Fog avec la clé acceptées (HTTP 200) ;
     capture Swagger `13_swagger_api.png` ;
-  - [ ] collection Postman (`tools/postman/`) : non faite.
+  - collection Postman : faite le 27 décembre 2026 (voir plus bas).
+ 
+## Collection Postman (27 décembre 2026)
+- Usage : l'IA a écrit la collection `tools/postman/smartfire30_api.postman_collection.json` (8 requêtes avec tests
+  automatiques, à partir des routes de `cloud/main.py` et du contrat v1.1, section 6), l'environnement d'exemple
+  `smartfire30_local.postman_environment.example.json` (variable `apiKey` vide) et `tools/postman/README.md`.
+  Elle a aussi rédigé le paragraphe Postman de la section 4.3.
+- Ce que j'ai vérifié moi-même :
+  - [x] import dans Postman, clé saisie seulement en local dans l'environnement, Runner lancé avec `CLOUD_API_KEY` définie :
+    8 requêtes, 12 tests réussis sur 12, 0 erreur (capture `14_postman_runner.png`, où la clé n'apparaît pas) ;
+  - [x] aucune clé dans les fichiers commités (`grep` sur `tools/postman/`).
+- Limite : la requête 06 ajoute une mesure de test (`edge30-emul`) dans la base du Cloud.
  
