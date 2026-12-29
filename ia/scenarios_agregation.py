@@ -28,6 +28,7 @@ import pandas as pd
 
 log = logging.getLogger("scenarios_agregation")
 RES = Path("docs") / "resultats"
+DELAY_ROW = {"S4": "S4_locale"}  # contract v1.1: S4 detection delay is the one of the local alarm (Edge alone)
 QUALITY_ROW = {"S1": "S1_cloud", "S2": "S2_fog", "S3": "S3_edge", "S4": "S4_edge_et_fog"}
 SCENARIOS = list(QUALITY_ROW)
 LABELS = {"S1": "S1 Cloud", "S2": "S2 Fog", "S3": "S3 Edge", "S4": "S4 hybride"}
@@ -65,7 +66,8 @@ def build() -> pd.DataFrame:
             "f1_incendie_moy": d["f1_incendie"].mean(), "f1_incendie_std": d["f1_incendie"].std(),
             "fausses_alarmes_moy": d["taux_fausses_alarmes"].mean(),
             "fausses_alarmes_std": d["taux_fausses_alarmes"].std(),
-            "delai_detection_s": d["delai_detection_s"].mean(),
+            "delai_detection_s": q[q["scenario"] == DELAY_ROW.get(s, QUALITY_ROW[s])]["delai_detection_s"].mean(),
+            "delai_alerte_confirmee_s": d["delai_detection_s"].mean(),
             "latence_mediane_ms": float(one_row(lat, s, "latence_stats")["mediane_ms"]),
             "latence_p95_ms": float(one_row(lat, s, "latence_stats")["p95_ms"]),
             "octets_par_min": float(one_row(net, s, "reseau")["octets_par_min"]),
