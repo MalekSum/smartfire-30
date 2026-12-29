@@ -71,7 +71,7 @@ Outil : Claude (Anthropic)
     les tests 6 et 7 (port 8883, Docker seul) réussissaient ; correction : `net stop mosquitto` ;
   - avertissements de droits de Mosquitto sur `passwd` et `acl` (« world readable », « owner is not mosquitto ») supprimés avec
     `chown mosquitto:mosquitto` et `chmod 700` dans le conteneur ; ils n'empêchaient pas le fonctionnement ;
-  - [ ] mode sécurisé sur clone neuf (avec `make_passwd.sh` et `gen_certs.sh` lancés sur ce clone) : non fait.
+  - [x] mode sécurisé sur clone neuf : fait le 29 décembre 2026 (voir plus bas).
 - Limites : TLS non utilisé par le Fog (option a, réseau Docker interne) ; listener 1883 gardé ouvert ; certificat auto-signé ;
   la correction des droits dans le conteneur n'est pas encore intégrée à `make_passwd.sh`.
  
@@ -128,4 +128,22 @@ Outil : Claude (Anthropic)
     8 requêtes, 12 tests réussis sur 12, 0 erreur (capture `14_postman_runner.png`, où la clé n'apparaît pas) ;
   - [x] aucune clé dans les fichiers commités (`grep` sur `tools/postman/`).
 - Limite : la requête 06 ajoute une mesure de test (`edge30-emul`) dans la base du Cloud.
+ 
+## Test du mode sécurisé sur clone neuf (29 décembre 2026)
+- Usage : l'IA a donné la procédure (arrêt du projet local avec `docker compose down` sans `-v`, clone neuf dans un autre
+  dossier, `make_passwd.sh`, `gen_certs.sh`, `.env.secure`, démarrage avec `docker-compose.secure.yml`, vérifications,
+  tests de sécurité) et a mis à jour `tools/README.md` à partir du résultat. Un ami m'a aidé à exécuter la procédure et a
+  proposé les ajouts au README.
+- Ce que j'ai vérifié moi-même (clone neuf de `main`, Windows, Git Bash, Docker Desktop) :
+  - [x] aucun `passwd` ni `certs/` dans le dépôt cloné ;
+  - [x] `make_passwd.sh` crée `passwd` ; `gen_certs.sh` échoue d'abord (Git Bash réécrit `/CN=...` en
+    `C:/Program Files/Git/CN=...`), puis réussit après `export MSYS_NO_PATHCONV=1` (SAN `localhost`, `mosquitto`, `127.0.0.1`) ;
+  - [x] 4 services Up, Mosquitto chargé depuis `mosquitto.secure.conf` (ports 1883 et 8883), Fog connecté (`code Success`,
+    modèle Fog version 2), `/api/health` renvoie `{"ok":true}` ;
+  - [x] `security_tests.sh` : 7 sur 7 (2026-12-29 15:20) ;
+  - [x] « Cloud injoignable pour le modèle » une seule fois au démarrage du Fog (Cloud pas encore prêt) : sans effet.
+- Ajouts à `tools/README.md` : ports à libérer, `MSYS_NO_PATHCONV=1` avant `gen_certs.sh`, champs de `.env.secure` à remplir,
+  vérifications (`docker compose ps`, `grep` sans `--since`, `/api/health`), trois lignes de dépannage.
+- Limite : les mots de passe du test sont ceux déjà exposés dans `capture_1883.pcapng` ; de nouveaux mots de passe seront
+  générés avec `make_passwd.sh` avant la démo.
  

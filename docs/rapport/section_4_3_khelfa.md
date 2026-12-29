@@ -77,6 +77,9 @@ Le mode sécurisé n'est pas activé par défaut : les fichiers `passwd` et les 
 (mode d'emploi : `tools/README.md`). Dans ce mode, le Fog se connecte au broker par le réseau Docker interne, sur
 le port 1883, avec le compte `fog30` (option (a) décidée par le chef de projet) ; le TLS du port 8883 sert aux clients
 externes (émulateur, outils de mesure, tests).
+Cette procédure a été vérifiée sur un clone neuf de `main` le 29 décembre 2026 [M] : aucun secret dans le dépôt,
+4 services démarrés, broker chargé depuis `mosquitto.secure.conf` (ports 1883 et 8883), Fog connecté, `/api/health`
+correct et tests de sécurité 7 sur 7.
  
 ## 4.3.3 Sécurisation et preuves
  
