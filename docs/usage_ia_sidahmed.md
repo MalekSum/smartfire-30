@@ -59,3 +59,4 @@
 - Usage : fonction decide(), scripts de modification et de test rédigés par l'IA ; guidage du test de la chaîne Docker
 - Fichiers concernés : fog/service/service.py, docs/rapport/section_3_conception.md
 - Ce que j'ai vérifié moi-même : sorties du test de decide() (14/14 cas) ; rejeu d'un incendie avec l'émulateur, 95 lignes S4 en base, 0 écart avec la règle
+- Complément : test_decide.py, note du compteur et réparation du schéma rédigés par l'IA
