@@ -149,8 +149,9 @@ le temps de reprise ; le test a été refait en notant l'heure du redémarrage.
   gardent l'autonomie de l'Edge (alarme hors ligne, T4) et réduisent le volume de 85 % et 75 % par rapport à S1 ; S4
   coûte 1,7 fois le volume de S3 pour ajouter la confirmation du Fog. Partout, la même règle se vérifie : les alertes ne
   se perdent pas (QoS 1 et file prioritaire), les mesures périodiques peuvent se perdre (T1 : 43, T4 : 33), ce qui est
-  accepté par le contrat. La recommandation finale (S3 pour la sobriété, S4 pour la sûreté et la supervision) est dans
-  la section 6 finale (Bahi).
+  accepté par le contrat. La recommandation finale est dans la section 6 finale (Bahi) : S3 suffit si l'objectif est la
+  sobriété ; S4 apporte une confirmation par un second modèle et une supervision centralisée (apport qualitatif, non
+  démontré par la qualité mesurée).
  
 ## Limites de la simulation (partie réseau)
  
