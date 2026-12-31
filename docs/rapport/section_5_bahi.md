@@ -36,7 +36,7 @@ Le gaz seul donne une exactitude équilibrée de 0,806, contre 0,970 avec les 5 
 
 Script : `python -m ia.analyse_djerbi`, résultats dans `docs/resultats/confusion_par_type.csv` et `sensibilite.csv` (graine 42 pour la confusion, 5 graines pour la sensibilité) [M].
 
-**Taux de flamme.** Le contrat annonce « environ 85 % ». Mesuré sur les épisodes d'incendie : 84,2 % sur les 10 dernières secondes, 81,3 % sur l'ensemble des lignes étiquetées incendie, 64,4 % sur toutes les lignes. Le générateur met `flame = 1` avec une probabilité de 0,85 à chaque seconde une fois la rampe au-dessus de 0,3 ; le chiffre du contrat vaut donc pour le plateau seulement.
+**Taux de flamme.** Le contrat annonce « environ 85 % ». Mesuré sur les 120 épisodes de type « incendie » du jeu (graine 42), les seuls qui ont de la flamme : 84,2 % sur les 10 dernières secondes de chaque épisode (part des secondes avec `flame = 1`), 81,3 % sur les secondes étiquetées incendie (`y = 2`), 64,4 % sur toutes les secondes de ces épisodes, y compris celles d'avant le début de la montée. Les 40 épisodes de feu couvant n'ont pas de flamme (0 %). Le générateur met `flame = 1` avec une probabilité de 0,85 à chaque seconde une fois la rampe au-dessus de 0,3 ; le chiffre du contrat vaut donc pour le plateau seulement.
 
 **Confusion par type d'épisode.** Sur la cuisson (1 336 lignes), le seuil déclenche l'alarme sur 485 lignes (36,3 %) et l'Edge sur 54 (4,0 %). Le seuil manque 14,6 % des lignes d'incendie et 18,6 % du feu couvant ; l'Edge en manque 1,0 % et 4,8 %, qu'il classe en perturbation. Le seuil ne se déclenche jamais sur la vapeur, dont le gaz reste sous 2000 par construction.
 
@@ -68,7 +68,7 @@ Le script `ia.drift --url`, qui compare aux données d'entraînement, signale au
 
 Jeu : « Indoor Fire Dataset with Distributed Multi-Sensor Nodes (Industrial Hall) », P. V, Mendeley Data, V1, 16 septembre 2024, doi: 10.17632/yghykzm4km.1, licence CC BY 4.0 (page consultée le 18 décembre 2026). 305 304 lignes, 9 capteurs, un point toutes les 10 s.
 
-AUC de chaque variable seule, feu contre fond puis feu contre nuisance : température 0,668 et 0,698 ; humidité 0,302 et 0,653 ; pente de température 0,496 et 0,500. Ce contrôle **ne valide pas le modèle** : le jeu n'a ni capteur de gaz équivalent ni flamme, son pas est de 10 s (le modèle est conçu pour 1 Hz) et ses nuisances ne sont pas notre cuisson ni notre vapeur. La pente à 10 s ne sépare pas les classes, ce qui ne soutient ni ne contredit `dt` sur ce jeu.
+AUC de chaque variable seule, feu contre fond puis feu contre nuisance : température 0,668 et 0,698 ; humidité 0,302 et 0,653 (une AUC sous 0,5 veut dire que la séparation existe mais dans le sens inverse : en cas d'incendie, l'humidité est plus basse) ; pente de température 0,496 et 0,500. Ce contrôle **ne valide pas le modèle** : le jeu n'a ni capteur de gaz équivalent ni flamme, son pas est de 10 s (le modèle est conçu pour 1 Hz) et ses nuisances ne sont pas notre cuisson ni notre vapeur. La pente à 10 s ne sépare pas les classes, ce qui ne soutient ni ne contredit `dt` sur ce jeu.
 
 ### Limites de la simulation
 
