@@ -55,6 +55,26 @@ def cloud_worker():
                 time.sleep(2)
 
 
+def decide(mode, valid, y_edge, y_fog):
+    """Décision finale (contrat v1.1). Retourne (y_final, confirme)."""
+    confirme = (y_edge == 2) if mode == 'S3' else (y_fog == 2)
+    # Step 1: mesure invalide, dans tous les scénarios
+    if valid != 1:
+        return -1, False
+    # Step 2: S3 (tout-Edge), puis S1 et S2
+    if mode == 'S3':
+        return y_edge, confirme
+    if mode != 'S4':
+        return y_fog, confirme
+    # Step 3: S4 dégradé, pas de décision du Fog
+    if y_fog == -1:
+        return y_edge, confirme
+    # Step 4: S4, incendie seulement si Edge ET Fog
+    if y_edge == 2 and y_fog == 2:
+        return 2, confirme
+    return min(y_fog, 1), confirme
+
+
 def handle(cli, d):
     """Traite une mesure : décision selon le scénario, publication, mise en file."""
     t0 = time.perf_counter()
@@ -72,10 +92,8 @@ def handle(cli, d):
         elif mode in ('S2', 'S4') and st['model'] is not None:
             y_fog = int(st['model'].predict(x)[0])
     if mode == 'S3':                       # tout-Edge : le Fog ne décide pas
-        src, y_final = 'edge', d.get('y_edge', -1)
-    else:
-        y_final = y_fog
-    confirme = (y_final == 2)
+        src = 'edge'
+    y_final, confirme = decide(mode, d.get('valid', 1), d.get('y_edge', -1), y_fog)
     res = {'seq': d['seq'], 'ts': d['ts'], 'mode': mode, 'y_fog': y_fog,
            'y_edge': d.get('y_edge', -1), 'confirme': confirme, 'src': src,
            'mv_fog': st['mv'],
