@@ -143,7 +143,9 @@ le temps de reprise ; le test a été refait en notant l'heure du redémarrage.
 - **Placement.** Règle finale de S4 retenue par Malek (contrat v1.1) : l'alarme locale (buzzer, LED) vient de l'Edge
   seul ; `y_final` = 2 seulement si `y_edge` = 2 et `y_fog` = 2, sinon la décision du Fog plafonnée à 1 ; sans résultat
   du Fog dans le délai, `y_final` = `y_edge` (mode dégradé). Dans le firmware actuel, le résultat du Fog est seulement
-  journalisé : il n'annule pas une alarme déjà active (confirmé par Rabah) ; `y_final` est calculé hors ligne (Bahi).
+  journalisé : il n'annule pas une alarme déjà active (confirmé par Rabah). Depuis la PR #63, le Fog
+  enregistre `y_final` selon cette règle (`service.py`) ; les chiffres de qualité restent ceux de l'évaluation hors ligne
+  (Bahi).
   Les mesures réseau restent valables avec cette règle : la latence S4 mesurée est celle de la confirmation par le Fog,
   et le volume ne dépend que de la règle d'émission de l'Edge. Côté réseau, S3 et S4 sont les meilleurs choix : ils
   gardent l'autonomie de l'Edge (alarme hors ligne, T4) et réduisent le volume de 85 % et 75 % par rapport à S1 ; S4
