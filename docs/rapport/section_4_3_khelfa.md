@@ -1,4 +1,4 @@
-# 4.3 Communication et sécurité (brouillon, Khelfa, mis à jour le 23 décembre 2026)
+# 4.3 Communication et sécurité (brouillon, Khelfa, mis à jour le 27 décembre 2026)
  
 ## 4.3.1 Protocoles et organisation des échanges
  
@@ -59,6 +59,11 @@ Les compteurs renvoyés par `/api/stats` (total, alertes, désaccords Edge/Fog) 
 qui cumule les essais de l'émulateur et du Wokwi : ils prouvent que l'API répond, ce ne sont pas des mesures de
 qualité (F1 et fausses alarmes : section 6).
  
+Les mêmes vérifications sont rejouables avec la collection Postman `tools/postman/` (8 requêtes, clé API lue dans une
+variable d'environnement Postman, jamais dans le fichier). Exécution du 27 décembre 2026 avec le Runner de Postman [M] :
+8 requêtes, 12 tests réussis sur 12, 0 erreur, dont les deux refus HTTP 401 sans clé (capture
+`docs/resultats/securite/captures/14_postman_runner.png`).
+ 
 ## 4.3.2 Deux modes de fonctionnement du broker
  
 | | Mode par défaut | Mode sécurisé |
@@ -72,6 +77,9 @@ Le mode sécurisé n'est pas activé par défaut : les fichiers `passwd` et les 
 (mode d'emploi : `tools/README.md`). Dans ce mode, le Fog se connecte au broker par le réseau Docker interne, sur
 le port 1883, avec le compte `fog30` (option (a) décidée par le chef de projet) ; le TLS du port 8883 sert aux clients
 externes (émulateur, outils de mesure, tests).
+Cette procédure a été vérifiée sur un clone neuf de `main` le 29 décembre 2026 [M] : aucun secret dans le dépôt,
+4 services démarrés, broker chargé depuis `mosquitto.secure.conf` (ports 1883 et 8883), Fog connecté, `/api/health`
+correct et tests de sécurité 7 sur 7.
  
 ## 4.3.3 Sécurisation et preuves
  
