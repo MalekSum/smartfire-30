@@ -54,3 +54,8 @@
 - Fichiers concernés : README.md, tools/cout_scenarios.py, docs/resultats/cout.csv, docs/resultats/cout_scenarios.csv
 - Ce que j'ai vérifié moi-même : émulateur local, total en base de 7000 à 7120 ; Wokwi avec broker public, de 7149 à 7178 en 30 s ; sortie du script de coût (20 685 DA de matériel, 687 DA par mois)
 - [x] Liens des 4 nouveaux prix ouverts et prix vérifiés
+
+## Mise à jour : règle de décision S4 dans le service Fog (31 décembre 2026)
+- Usage : fonction decide(), scripts de modification et de test rédigés par l'IA ; guidage du test de la chaîne Docker
+- Fichiers concernés : fog/service/service.py, docs/rapport/section_3_conception.md
+- Ce que j'ai vérifié moi-même : sorties du test de decide() (14/14 cas) ; rejeu d'un incendie avec l'émulateur, 95 lignes S4 en base, 0 écart avec la règle

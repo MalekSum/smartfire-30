@@ -6,7 +6,7 @@ Le placement de chaque fonction est justifié par quatre critères : la latence,
 
 ### 3.2 Placement retenu (scénario S4, hybride)
 
-En S4, l'alarme locale (buzzer et LED) vient de l'Edge seul. Le contrat v1.1 fixe la décision finale : y_final = 2 si y_edge = 2 et y_fog = 2. Écart connu : le service Fog actuel enregistre y_final = y_fog ; la règle « Edge ET Fog » est évaluée hors ligne (section 6).
+En S4, l'alarme locale (buzzer et LED) vient de l'Edge seul. Le contrat v1.1 fixe la décision finale : y_final = 2 si y_edge = 2 et y_fog = 2. Sinon, y_final vaut la décision du Fog plafonnée à 1. Sans décision du Fog sur une mesure valide, y_final = y_edge (mode dégradé). Si valid = 0, y_final = -1.
 
 | Fonction | Couche | Pourquoi |
 |---|---|---|
