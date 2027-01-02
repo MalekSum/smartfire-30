@@ -158,3 +158,19 @@ Preuves : `docs/resultats/securite_tests.log`, `mosquitto_logs.txt`, `securite/c
 | `$'\r': command not found` | `sed -i 's/\r$//' fichier.sh` |
 | Avertissement de version scikit-learn | installer les versions figées : `pip install -r ia/requirements.txt` |
  
+## 8. Dépannage WSL : `make_passwd.sh` et droits de `passwd`
+
+**Symptôme** : `make_passwd.sh` affiche `chmod: Operation not permitted` et s'arrête avant le message `OK`. `fog/mosquitto/config/passwd` reste en `root` / `600` et Mosquitto redémarre en boucle.
+
+**Cause** : le fichier appartient à `root` (créé par le conteneur), un utilisateur ordinaire ne peut pas changer ses droits. Constaté aussi avec un clone placé dans le système de fichiers WSL (`~/`).
+
+**Contournement** (à lancer à la racine du dépôt) :
+
+```bash
+docker run --rm -v "$PWD/fog/mosquitto/config:/mosquitto/config" eclipse-mosquitto:2 chmod 644 /mosquitto/config/passwd
+docker compose -f docker-compose.yml -f docker-compose.secure.yml up -d --force-recreate mosquitto fog
+```
+
+`passwd` reste ignoré par Git (`.gitignore`) : ne jamais le commiter.
+
+**Test du 1er janvier 2027 (commit f1415af, clone neuf)** : mode Wokwi OK, mode sécurisé 7/7 après contournement. Le cache Docker était réutilisé : ce n'est pas un build à froid.
