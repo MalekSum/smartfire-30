@@ -1,4 +1,4 @@
-# Justification des topics et des QoS (rapport, section 4.3)
+# Justification des topics et des QoS (rapport, section 4.2)
 
 Les topics, charges utiles et QoS sont fixés par le contrat v1.0 (section 5) ; ce document les justifie.
 

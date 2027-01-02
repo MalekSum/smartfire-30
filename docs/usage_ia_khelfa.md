@@ -146,4 +146,14 @@ Outil : Claude (Anthropic)
   vérifications (`docker compose ps`, `grep` sans `--since`, `/api/health`), trois lignes de dépannage.
 - Limite : les mots de passe du test sont ceux déjà exposés dans `capture_1883.pcapng` ; de nouveaux mots de passe seront
   générés avec `make_passwd.sh` avant la démo.
- 
+
+## Version finale de la section 4.2 (1er janvier 2027)
+- Usage : l'IA a réduit ma section « Communication et sécurité » (environ 1 560 mots) à environ 900 mots, tableaux
+  compris, pour respecter le budget du plan du rapport (section 4 : 4 à 5 pages pour trois membres), et l'a renumérotée
+  en 4.2 (`docs/rapport/section_4_2_khelfa.md`, à la place de `section_4_3_khelfa.md`). Elle a aussi mis à jour la
+  référence au contrat (v1.1) et la preuve QoS 1 côté Wokwi (essai T4).
+- Ce que j'ai vérifié moi-même :
+  - [x] aucun chiffre modifié : chaque valeur vient de `reseau.csv`, `robustesse.csv`, `rest_tests.txt`,
+    `securite_tests.log` et des captures 13 et 14 ;
+  - [x] le texte est à la première personne du pluriel, je peux le défendre à l'oral.
+
